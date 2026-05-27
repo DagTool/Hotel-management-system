@@ -44,7 +44,7 @@ export default function Login() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 text-primary-600 mb-4 shadow-inner">
             <Hotel size={32} />
           </div>
-          <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Motel Management</h2>
+          <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Hotel Management</h2>
           <p className="text-surface-500 mt-2">Đăng nhập để quản lý hệ thống của bạn</p>
         </div>
 

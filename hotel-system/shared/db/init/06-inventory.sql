@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS services (
 
 CREATE TABLE IF NOT EXISTS booking_services (
   id          UUID          PRIMARY KEY DEFAULT uuid_generate_v4(),
-  booking_id  UUID          NOT NULL, -- logical FK
+  booking_id  UUID          NOT NULL,
   service_id  UUID          NOT NULL REFERENCES services(id),
   quantity    INT           NOT NULL DEFAULT 1,
   total_price DECIMAL(10,2) NOT NULL,

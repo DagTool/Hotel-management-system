@@ -5,9 +5,9 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS bookings (
   id           UUID          PRIMARY KEY DEFAULT uuid_generate_v4(),
   branch_id    UUID          NOT NULL,
-  room_id      UUID          NOT NULL, -- logical FK
-  guest_id     UUID          NOT NULL, -- logical FK
-  created_by   UUID          NOT NULL, -- logical FK
+  room_id      UUID          NOT NULL, 
+  guest_id     UUID          NOT NULL, 
+  created_by   UUID          NOT NULL, 
   booking_type VARCHAR(20)   NOT NULL DEFAULT 'daily'
                  CHECK (booking_type IN ('hourly', 'daily', 'overnight')),
   check_in     TIMESTAMPTZ   NOT NULL DEFAULT NOW(),

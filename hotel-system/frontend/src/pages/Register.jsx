@@ -54,7 +54,7 @@ export default function Register() {
             <Hotel size={32} />
           </div>
           <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Tạo tài khoản mới</h2>
-          <p className="text-surface-500 mt-2">Tham gia hệ thống Motel Management</p>
+          <p className="text-surface-500 mt-2">Tham gia hệ thống Hotel Management</p>
         </div>
 
         {/* Role Selection */}
@@ -153,7 +153,7 @@ export default function Register() {
                   type="text"
                   name="hotelName"
                   className="w-full pl-10 pr-4 py-3 rounded-xl border border-surface-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
-                  placeholder="VD: Motel Hương Trà"
+                  placeholder="VD: Hotel Hương Trà"
                   value={formData.hotelName}
                   onChange={handleChange}
                   required={role === 'admin'}

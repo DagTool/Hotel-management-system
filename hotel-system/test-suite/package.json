@@ -1,0 +1,22 @@
+{
+  "name": "motel-test-suite",
+  "version": "1.0.0",
+  "description": "Comprehensive test suite for the hotel management system matching university reports",
+  "main": "run-all-tests.js",
+  "scripts": {
+    "test:unit": "jest unit-tests",
+    "test:integration": "jest integration-tests",
+    "test:ui": "playwright test",
+    "test:all": "node run-all-tests.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.42.1",
+    "jest": "^29.7.0",
+    "jsonwebtoken": "^9.0.3",
+    "supertest": "^6.3.4"
+  }
+}

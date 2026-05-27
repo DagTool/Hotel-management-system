@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3001
 app.use(cors())
 app.use(express.json())
 
-// Tính chịu lỗi
+// soonsg chet
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1')
