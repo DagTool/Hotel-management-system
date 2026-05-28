@@ -3,7 +3,7 @@ import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
 import {
   DoorOpen, Plus, Edit2, Trash2, X, Loader2,
-  BedDouble, RefreshCw, CheckCircle2, AlertCircle, Clock, Wrench
+  BedDouble, RefreshCw, CheckCircle2, AlertCircle, Clock, Wrench, Sparkles, Wand2
 } from 'lucide-react';
 import CheckInModal from '../components/CheckInModal';
 import CheckOutModal from '../components/CheckOutModal';
@@ -112,6 +112,37 @@ export default function RoomsPage() {
   const [deleteLoading, setDeleteLoading] = useState(null);
   const [filterFloor, setFilterFloor] = useState('all');
 
+  // AI Generator State
+  const [showAiConsole, setShowAiConsole] = useState(false);
+  const [aiCommand, setAiCommand] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState(null);
+  const [aiError, setAiError] = useState('');
+
+  const handleAiGenerate = async () => {
+    if (!aiCommand.trim()) return;
+    setAiLoading(true);
+    setAiError('');
+    setAiResult(null);
+    try {
+      const res = await api.post('/rooms/ai-generate', {
+        branch_id: user.branch_id,
+        command: aiCommand
+      });
+      if (res.data.success) {
+        setAiResult(res.data.stats);
+        setAiCommand('');
+        fetchRooms();
+      } else {
+        setAiError(res.data.message || 'Có lỗi xảy ra');
+      }
+    } catch (err) {
+      setAiError(err.response?.data?.message || 'Không thể giao tiếp với AI API.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const fetchRooms = async () => {
     setLoading(true);
     try {
@@ -172,8 +203,15 @@ export default function RoomsPage() {
           <span className="badge badge-primary ml-1">{rooms.length} phòng</span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={fetchRooms} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
+          <button onClick={fetchRooms} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2" title="Làm mới">
             <RefreshCw size={13} />
+          </button>
+          <button
+            onClick={() => { setShowAiConsole(!showAiConsole); setAiResult(null); setAiError(''); }}
+            className={`flex items-center gap-1.5 text-xs px-3 py-2 ${showAiConsole ? 'btn-primary' : 'btn-secondary'}`}
+          >
+            <Sparkles size={13} />
+            Trình Tạo Phòng AI
           </button>
           <button onClick={() => setModalRoom(null)} className="btn-primary flex items-center gap-2">
             <Plus size={15} />
@@ -181,6 +219,106 @@ export default function RoomsPage() {
           </button>
         </div>
       </div>
+ 
+      {/* AI command console panel */}
+      {showAiConsole && (
+        <div className="card p-6 animate-slide-up space-y-4">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-surface-900 flex items-center gap-2">
+                <Wand2 size={15} className="text-primary-600" />
+                Trình tạo phòng hàng loạt bằng AI
+              </h3>
+              <p className="text-xs text-surface-500">Nhập yêu cầu bằng tiếng Việt (ví dụ: tạo 5 phòng vip ở tầng 2) để tự động tạo nhiều phòng cùng một lúc.</p>
+            </div>
+            <button onClick={() => { setShowAiConsole(false); setAiResult(null); setAiError(''); }} className="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400">
+              <X size={15} />
+            </button>
+          </div>
+ 
+          <div className="space-y-3">
+            <div className="relative">
+              <textarea
+                className="input-field min-h-[85px] pr-24 py-3"
+                placeholder="Ví dụ: Tạo cho tôi 20 tầng, 10 tầng đầu mỗi tầng 10 phòng thường, 10 tầng sau mỗi tầng 5 phòng vip..."
+                value={aiCommand}
+                onChange={(e) => setAiCommand(e.target.value)}
+                disabled={aiLoading}
+              />
+              <button
+                onClick={handleAiGenerate}
+                disabled={aiLoading || !aiCommand.trim()}
+                className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3.5 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+              >
+                {aiLoading ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <Sparkles size={13} />
+                )}
+                Tạo Ngay
+              </button>
+            </div>
+ 
+            {/* Quick templates */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] uppercase font-bold text-surface-400 tracking-wider">Mẫu nhanh:</span>
+              <button
+                onClick={() => setAiCommand('Tạo nhanh khách sạn 5 tầng, mỗi tầng 10 phòng thường')}
+                className="text-[11px] bg-surface-100 text-surface-600 hover:bg-surface-200 px-2.5 py-1 rounded-lg border border-surface-200 transition-colors"
+              >
+                Khách sạn 5 tầng thường
+              </button>
+              <button
+                onClick={() => setAiCommand('Tạo cho tôi 20 tầng, 10 tầng đầu thì mỗi tầng 10 phòng thường, 10 tầng sau mỗi tầng 5 phòng vip')}
+                className="text-[11px] bg-surface-100 text-surface-600 hover:bg-surface-200 px-2.5 py-1 rounded-lg border border-surface-200 transition-colors"
+              >
+                Khách sạn 20 tầng VIP
+              </button>
+              <button
+                onClick={() => setAiCommand('Tạo 3 phòng vip ở tầng 5')}
+                className="text-[11px] bg-surface-100 text-surface-600 hover:bg-surface-200 px-2.5 py-1 rounded-lg border border-surface-200 transition-colors"
+              >
+                3 phòng VIP ở tầng 5
+              </button>
+            </div>
+ 
+            {/* Status Feedback */}
+            {aiError && (
+              <div className="p-3 bg-danger-50 text-danger-600 text-xs rounded-xl border border-danger-100 flex items-center gap-2">
+                <AlertCircle size={14} />
+                {aiError}
+              </div>
+            )}
+ 
+            {aiResult && (
+              <div className="p-4 bg-success-50/70 border border-success-200/50 rounded-xl space-y-2 animate-fade-in text-xs text-success-800">
+                <div className="flex items-center gap-2 font-bold text-success-900">
+                  <CheckCircle2 size={16} className="text-success-600" />
+                  Đã hoàn thành tạo phòng hàng loạt!
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-center font-semibold">
+                  <div className="bg-white/60 p-2 rounded-lg border border-success-100">
+                    <span className="block text-[10px] text-success-500 uppercase tracking-wide">Tổng số tầng</span>
+                    <span className="text-sm text-success-900 font-mono font-bold">{aiResult.totalFloors}</span>
+                  </div>
+                  <div className="bg-white/60 p-2 rounded-lg border border-success-100">
+                    <span className="block text-[10px] text-success-500 uppercase tracking-wide">Yêu cầu tạo</span>
+                    <span className="text-sm text-success-900 font-mono font-bold">{aiResult.roomsRequested}</span>
+                  </div>
+                  <div className="bg-white/60 p-2 rounded-lg border border-success-100">
+                    <span className="block text-[10px] text-success-500 uppercase tracking-wide">Đã tạo mới</span>
+                    <span className="text-sm text-success-900 font-mono font-bold">{aiResult.roomsCreated}</span>
+                  </div>
+                  <div className="bg-white/60 p-2 rounded-lg border border-success-100">
+                    <span className="block text-[10px] text-success-500 uppercase tracking-wide">Trùng/Bỏ qua</span>
+                    <span className="text-sm text-success-900 font-mono font-bold">{aiResult.roomsSkipped}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Floor filter */}
       {floors.length > 1 && (
@@ -236,18 +374,17 @@ export default function RoomsPage() {
                         value={room.status}
                         onChange={(e) => updateStatus(room, e.target.value)}
                         disabled={statusLoading === room.id}
-                        className={`text-xs border rounded-lg px-2 py-1 focus:outline-none cursor-pointer ${
-                          room.status === 'available' ? 'bg-success-50 text-success-700 border-success-200' :
-                          room.status === 'occupied' ? 'bg-danger-50 text-danger-700 border-danger-200' :
-                          room.status === 'cleaning' ? 'bg-warning-50 text-warning-700 border-warning-200' :
-                          'bg-surface-100 text-surface-700 border-surface-200'
-                        }`}
+                        className={`text-xs border rounded-lg px-2 py-1 focus:outline-none cursor-pointer ${room.status === 'available' ? 'bg-success-50 text-success-700 border-success-200' :
+                            room.status === 'occupied' ? 'bg-danger-50 text-danger-700 border-danger-200' :
+                              room.status === 'cleaning' ? 'bg-warning-50 text-warning-700 border-warning-200' :
+                                'bg-surface-100 text-surface-700 border-surface-200'
+                          }`}
                       >
                         {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
                       {/* Thêm nút quản lý nhanh nếu phòng đang có khách */}
                       {room.status === 'occupied' && (
-                        <button 
+                        <button
                           onClick={() => { setSelectedOpRoom(room); setIsCheckOutOpen(true); }}
                           className="ml-2 text-[10px] font-medium bg-primary-50 text-primary-600 px-2 py-0.5 rounded hover:bg-primary-100 transition-colors"
                         >

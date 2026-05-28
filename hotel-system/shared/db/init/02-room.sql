@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS rooms (
   hourly_extra_price DECIMAL(10,2) DEFAULT 0,
   status VARCHAR(50) DEFAULT 'available',
   created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_branch_room UNIQUE (branch_id, room_number)
 );
 
 CREATE INDEX IF NOT EXISTS idx_rooms_branch_id ON rooms(branch_id);
