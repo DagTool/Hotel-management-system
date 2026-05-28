@@ -1,8 +1,23 @@
 import axios from 'axios';
 
-// Create an Axios instance with base URL pointing to Kong Gateway
+// Tự động xác định Base URL của API Gateway dựa trên môi trường truy cập
+const getBaseURL = () => {
+  const { hostname, protocol } = window.location;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:8000/api';
+  }
+  // Nếu truy cập bằng tên miền (ví dụ: yourdomain.com hoặc api.yourdomain.com)
+  if (hostname.includes('.') && !/^[0-9.]+$/.test(hostname)) {
+    const mainDomain = hostname.startsWith('www.') ? hostname.substring(4) : hostname;
+    const apiDomain = mainDomain.startsWith('api.') ? mainDomain : `api.${mainDomain}`;
+    return `${protocol}//${apiDomain}/api`;
+  }
+  // Nếu truy cập trực tiếp bằng IP Public của EC2 (ví dụ: 18.143.133.132)
+  return `${protocol}//${hostname}:8000/api`;
+};
+
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api',
+  baseURL: getBaseURL(),
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
