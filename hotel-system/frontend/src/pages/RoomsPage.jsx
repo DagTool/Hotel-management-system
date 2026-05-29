@@ -34,10 +34,37 @@ function RoomModal({ room, onClose, onSaved, branchId }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleSubmit = async () => {
-    if (!form.room_number || !form.base_price) { setError('Điền đầy đủ thông tin bắt buộc'); return; }
+    // 1. Kiểm tra rỗng cho các trường bắt buộc
+    if (!form.room_number) { setError('Số phòng không được để trống'); return; }
+    if (form.floor === undefined || form.floor === null || form.floor === '') { setError('Số tầng không được để trống'); return; }
+    if (!form.base_price) { setError('Giá thuê theo ngày không được để trống'); return; }
+    if (!form.hourly_base_price) { setError('Giá giờ đầu không được để trống'); return; }
+    if (!form.hourly_extra_price) { setError('Giá giờ thêm không được để trống'); return; }
+
+    // 2. Chuyển đổi sang số để kiểm tra giá trị
+    const roomNum = Number(form.room_number);
+    const floorNum = Number(form.floor);
+    const basePrice = Number(form.base_price);
+    const hourlyBasePrice = Number(form.hourly_base_price);
+    const hourlyExtraPrice = Number(form.hourly_extra_price);
+
+    // 3. Kiểm tra giá trị hợp lệ và đưa ra cảnh báo
+    if (isNaN(roomNum) || roomNum <= 0) { setError('Số phòng phải là số nguyên dương lớn hơn 0'); return; }
+    if (isNaN(floorNum) || floorNum <= 0) { setError('Số tầng phải là số nguyên dương lớn hơn 0'); return; }
+    if (isNaN(basePrice) || basePrice <= 0) { setError('Giá thuê theo ngày phải lớn hơn 0đ'); return; }
+    if (isNaN(hourlyBasePrice) || hourlyBasePrice <= 0) { setError('Giá giờ đầu phải lớn hơn 0đ'); return; }
+    if (isNaN(hourlyExtraPrice) || hourlyExtraPrice <= 0) { setError('Giá giờ thêm phải lớn hơn 0đ'); return; }
+
     setLoading(true); setError('');
     try {
-      const payload = { ...form, floor: Number(form.floor), base_price: Number(form.base_price), hourly_base_price: Number(form.hourly_base_price), hourly_extra_price: Number(form.hourly_extra_price) };
+      const payload = {
+        room_number: form.room_number.toString(),
+        floor: floorNum,
+        type: form.type,
+        base_price: basePrice,
+        hourly_base_price: hourlyBasePrice,
+        hourly_extra_price: hourlyExtraPrice
+      };
       if (room) await api.put(`/rooms/${room.id}`, payload);
       else await api.post('/rooms', { branch_id: branchId, ...payload });
       onSaved(); onClose();
@@ -54,15 +81,39 @@ function RoomModal({ room, onClose, onSaved, branchId }) {
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400"><X size={18} /></button>
         </div>
         <div className="p-6 space-y-4">
-          {error && <div className="p-3 bg-danger-50 text-danger-600 text-sm rounded-lg border border-danger-100">{error}</div>}
+          {error && (
+            <div className="p-3 bg-danger-50 text-danger-600 text-sm rounded-lg border border-danger-100 flex items-center gap-2 animate-shake">
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-surface-600 mb-1.5">Số phòng *</label>
-              <input className="input-field" value={form.room_number} onChange={(e) => set('room_number', e.target.value)} placeholder="101" />
+              <input 
+                className="input-field" 
+                value={form.room_number} 
+                onChange={(e) => {
+                  // Chỉ cho phép nhập số
+                  const val = e.target.value.replace(/\D/g, '');
+                  set('room_number', val);
+                }} 
+                placeholder="101" 
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-surface-600 mb-1.5">Tầng *</label>
-              <input className="input-field" type="number" min="1" value={form.floor} onChange={(e) => set('floor', e.target.value)} />
+              <input 
+                className="input-field" 
+                type="text" 
+                value={form.floor} 
+                onChange={(e) => {
+                  // Chỉ cho phép nhập số
+                  const val = e.target.value.replace(/\D/g, '');
+                  set('floor', val);
+                }} 
+                placeholder="1"
+              />
             </div>
           </div>
           <div>
@@ -74,15 +125,42 @@ function RoomModal({ room, onClose, onSaved, branchId }) {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-surface-600 mb-1.5">Giá ngày (đ) *</label>
-              <input className="input-field" type="number" min="0" value={form.base_price} onChange={(e) => set('base_price', e.target.value)} placeholder="200000" />
-            </div>
+              <input 
+                className="input-field" 
+                type="text" 
+                value={form.base_price} 
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '');
+                  set('base_price', val);
+                }} 
+                placeholder="200000" 
+              />
+            </div>  
             <div>
               <label className="block text-xs font-semibold text-surface-600 mb-1.5">Giá giờ đầu (đ)</label>
-              <input className="input-field" type="number" min="0" value={form.hourly_base_price} onChange={(e) => set('hourly_base_price', e.target.value)} placeholder="60000" />
+              <input 
+                className="input-field" 
+                type="text" 
+                value={form.hourly_base_price} 
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '');
+                  set('hourly_base_price', val);
+                }} 
+                placeholder="60000" 
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-surface-600 mb-1.5">Giá giờ thêm (đ)</label>
-              <input className="input-field" type="number" min="0" value={form.hourly_extra_price} onChange={(e) => set('hourly_extra_price', e.target.value)} placeholder="20000" />
+              <input 
+                className="input-field" 
+                type="text" 
+                value={form.hourly_extra_price} 
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '');
+                  set('hourly_extra_price', val);
+                }} 
+                placeholder="20000" 
+              />
             </div>
           </div>
         </div>

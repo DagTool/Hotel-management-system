@@ -87,7 +87,9 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
     if (!bookingInfo) return;
     setError(''); setLoading(true);
     try {
-      const res = await api.post(`/bookings/${bookingInfo.id}/check-out`);
+      const res = await api.post(`/bookings/${bookingInfo.id}/check-out`, {
+        checked_out_by: user.id
+      });
       if (res.data.success) {
         setReceipt(res.data.receipt);
         try {

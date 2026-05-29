@@ -49,6 +49,10 @@ export default function PaymentsPage() {
   }, [user]);
 
   const handleAction = async (payment, action) => {
+    if (user?.role !== 'admin') {
+      alert('Chỉ có quản trị viên (Admin) mới có quyền xác nhận thanh toán!');
+      return;
+    }
     setActionLoading(payment.id + action);
     try {
       await api.patch(`/payments/${payment.id}/${action}`);
@@ -118,8 +122,7 @@ export default function PaymentsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-surface-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Mã GD</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Booking</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide w-12">#</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Số tiền</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Phương thức</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Trạng thái</th>
@@ -128,14 +131,13 @@ export default function PaymentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100">
-                {payments.map((p) => {
+                {payments.map((p, index) => {
                   const cfg = STATUS_CONFIG[p.status] ?? STATUS_CONFIG.pending;
                   const StatusIcon = cfg.icon;
                   const MethodIcon = METHOD_ICONS[p.method] ?? CreditCard;
                   return (
                     <tr key={p.id} className="hover:bg-surface-50/60 transition-colors">
-                      <td className="px-5 py-3.5 font-mono text-xs text-surface-500">{p.id.substring(0, 8)}…</td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-surface-600">{p.booking_id?.substring(0, 8)}…</td>
+                      <td className="px-5 py-3.5 text-xs text-surface-500 font-medium">{index + 1}</td>
                       <td className="px-5 py-3.5 font-bold text-surface-900">{formatVND(p.amount)}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1.5 text-surface-600">
@@ -151,7 +153,7 @@ export default function PaymentsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-xs text-surface-500">{formatDate(p.created_at)}</td>
                       <td className="px-5 py-3.5">
-                        {p.status === 'pending' && (
+                        {p.status === 'pending' && user?.role === 'admin' && (
                           <div className="flex items-center gap-1 justify-end">
                             <button
                               onClick={() => handleAction(p, 'confirm')}

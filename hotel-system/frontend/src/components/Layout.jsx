@@ -3,7 +3,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import {
   LayoutDashboard, Users, DoorOpen, LogOut,
-  ReceiptText, Coffee, Building2, ChevronRight, Settings
+  ReceiptText, Coffee, Building2, ChevronRight, Settings,
+  UserCheck, Clock
 } from 'lucide-react';
 import HotelSwitcher from './HotelSwitcher';
 
@@ -13,6 +14,8 @@ const PAGE_TITLES = {
   '/rooms':    'Phòng & Giá',
   '/services': 'Dịch vụ',
   '/payments': 'Thanh toán',
+  '/staff':    'Nhân viên',
+  '/history':  'Lịch sử hoạt động',
   '/settings': 'Cài đặt',
 };
 
@@ -28,6 +31,8 @@ export default function Layout() {
     { name: 'Phòng & Giá', icon: DoorOpen,        path: '/rooms' },
     { name: 'Dịch vụ',     icon: Coffee,          path: '/services' },
     { name: 'Thanh toán',  icon: ReceiptText,     path: '/payments' },
+    { name: 'Nhân viên',   icon: UserCheck,       path: '/staff' },
+    { name: 'Lịch sử',     icon: Clock,           path: '/history' },
     { name: 'Cài đặt',     icon: Settings,        path: '/settings' },
   ];
 
@@ -119,9 +124,6 @@ export default function Layout() {
             <span className="text-surface-900 text-sm font-semibold">{pageTitle}</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="text-xs text-surface-500 bg-surface-100 px-3 py-1.5 rounded-lg font-mono">
-              Branch: {user?.branch_id?.substring(0, 8)}…
-            </div>
           </div>
         </header>
 

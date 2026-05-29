@@ -49,3 +49,11 @@ services:
         paths:
           - /api/payments
         strip_path: false
+
+  - name: history-service
+    url: http://history-service:3007
+    routes:
+      - name: history-route
+        paths:
+          - /api/histories
+        strip_path: false

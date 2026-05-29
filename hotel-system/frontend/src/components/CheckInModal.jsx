@@ -178,7 +178,16 @@ export default function CheckInModal({ isOpen, onClose, selectedRoom, onCheckInS
                   {[['Họ và tên *', 'full_name', 'text', 'Nguyễn Văn A'], ['SĐT', 'phone', 'tel', '0901234567'], ['CCCD / Passport', 'id_number', 'text', '001099012345']].map(([label, key, type, ph]) => (
                     <div key={key}>
                       <label className="block text-xs font-semibold text-surface-600 mb-1.5">{label}</label>
-                      <input type={type} className="input-field" placeholder={ph} value={newGuestData[key]} onChange={(e) => setNewGuestData({ ...newGuestData, [key]: e.target.value })} />
+                      <input 
+                        type={type} 
+                        className="input-field" 
+                        placeholder={ph} 
+                        value={newGuestData[key]} 
+                        onChange={(e) => {
+                          const val = (key === 'phone' || key === 'id_number') ? e.target.value.replace(/\D/g, '') : e.target.value;
+                          setNewGuestData({ ...newGuestData, [key]: val });
+                        }} 
+                      />
                     </div>
                   ))}
                 </div>

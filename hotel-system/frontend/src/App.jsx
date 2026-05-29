@@ -9,6 +9,8 @@ import RoomsPage from './pages/RoomsPage';
 import ServicesPage from './pages/ServicesPage';
 import PaymentsPage from './pages/PaymentsPage';
 import SettingsPage from './pages/SettingsPage';
+import StaffPage from './pages/StaffPage';
+import HistoryPage from './pages/HistoryPage';
 import Layout from './components/Layout';
 
 const ProtectedRoute = ({ children }) => {
@@ -37,6 +39,8 @@ function AppRoutes() {
         <Route path="rooms"    element={<RoomsPage />} />
         <Route path="services" element={<ServicesPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="staff"    element={<StaffPage />} />
+        <Route path="history"  element={<HistoryPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Routes>

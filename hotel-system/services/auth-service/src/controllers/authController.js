@@ -560,7 +560,109 @@ const deleteHotel = async (req, res, next) => {
   }
 }
 
+// ── GET STAFF ───────────────────────────────────────────────────
+// GET /api/auth/staff
+const getStaff = async (req, res, next) => {
+  try {
+    const authHeader = req.headers['authorization']
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, message: 'Không có token' })
+    }
+    const token = authHeader.split(' ')[1]
+    const decoded = verifyToken(token)
+
+    if (!decoded.hotel_id) {
+      return res.status(400).json({ success: false, message: 'User chưa chọn khách sạn' })
+    }
+
+    // Lấy toàn bộ user thuộc hotel_id (cả admin và staff)
+    const result = await pool.query(
+      `SELECT u.id, u.username, u.email, u.role, u.branch_id, b.name as branch_name, u.created_at
+       FROM users u
+       LEFT JOIN branches b ON u.branch_id = b.id
+       WHERE u.hotel_id = $1
+       ORDER BY u.role DESC, u.username ASC`,
+      [decoded.hotel_id]
+    )
+
+    res.json({ success: true, data: result.rows })
+  } catch (err) {
+    next(err)
+  }
+}
+
+// ── DELETE STAFF ────────────────────────────────────────────────
+// DELETE /api/auth/staff/:id
+const deleteStaff = async (req, res, next) => {
+  try {
+    const authHeader = req.headers['authorization']
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, message: 'Không có token' })
+    }
+    const token = authHeader.split(' ')[1]
+    const decoded = verifyToken(token)
+
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Chỉ Admin mới có quyền xóa nhân viên' })
+    }
+
+    const staffId = req.params.id
+
+    // Không được tự xóa chính mình
+    if (staffId === decoded.id) {
+      return res.status(400).json({ success: false, message: 'Bạn không thể tự xóa tài khoản của chính mình' })
+    }
+
+    // Kiểm tra nhân viên đó có thuộc cùng hotel_id không
+    const checkStaff = await pool.query(
+      'SELECT id, role, hotel_id FROM users WHERE id = $1',
+      [staffId]
+    )
+
+    if (checkStaff.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy nhân viên' })
+    }
+
+    const staff = checkStaff.rows[0]
+    if (staff.hotel_id !== decoded.hotel_id) {
+      return res.status(403).json({ success: false, message: 'Nhân viên này không thuộc khách sạn của bạn' })
+    }
+
+    if (staff.role === 'admin') {
+      return res.status(403).json({ success: false, message: 'Không thể xóa tài khoản Admin khác' })
+    }
+
+    await pool.query('DELETE FROM users WHERE id = $1', [staffId])
+    
+    // Xóa cache của nhân viên đó trong Redis
+    await redisClient.del(`user:${staffId}`)
+
+    res.json({ success: true, message: 'Xóa nhân viên thành công' })
+  } catch (err) {
+    next(err)
+  }
+}
+
+// ── GET USER BY ID (Internal Lookups) ───────────────────────────
+// GET /api/auth/users/:id
+const getUserById = async (req, res, next) => {
+  try {
+    const { id } = req.params
+    const result = await pool.query(
+      'SELECT id, username, email, role, hotel_id, branch_id FROM users WHERE id = $1',
+      [id]
+    )
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'User not found' })
+    }
+    res.json({ success: true, data: result.rows[0] })
+  } catch (err) {
+    next(err)
+  }
+}
+
 module.exports = {
   register, login, switchHotel, createHotel, getMyHotels,
   refreshToken, logout, getMe, getBranchSettings, refreshInviteCode, deleteHotel,
+  getStaff, deleteStaff, getUserById,
 }

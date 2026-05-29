@@ -46,11 +46,11 @@ function GuestModal({ guest, onClose, onSaved, branchId }) {
           </div>
           <div>
             <label className="block text-xs font-semibold text-surface-600 mb-1.5">Số điện thoại</label>
-            <input className="input-field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="0901234567" />
+            <input className="input-field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} placeholder="0901234567" />
           </div>
           <div>
             <label className="block text-xs font-semibold text-surface-600 mb-1.5">CCCD / Passport</label>
-            <input className="input-field" value={form.id_number} onChange={(e) => setForm({ ...form, id_number: e.target.value })} placeholder="001099012345" />
+            <input className="input-field" value={form.id_number} onChange={(e) => setForm({ ...form, id_number: e.target.value.replace(/\D/g, '') })} placeholder="001099012345" />
           </div>
         </div>
         <div className="px-6 py-4 border-t border-surface-100 flex justify-end gap-3">

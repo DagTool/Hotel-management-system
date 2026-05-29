@@ -3,6 +3,18 @@ const axios = require('axios')
 
 const ROOM_SERVICE_URL = process.env.ROOM_SERVICE_URL || 'http://localhost:3002/api/rooms'
 const SERVICE_SVC_URL = process.env.SERVICE_SVC_URL || 'http://localhost:3003/api/services'
+const HISTORY_SERVICE_URL = process.env.HISTORY_SERVICE_URL || 'http://localhost:3007/api/histories'
+const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:3001/api/auth'
+
+const fetchUsername = async (userId) => {
+  try {
+    const res = await axios.get(`${AUTH_SERVICE_URL}/users/${userId}`)
+    return res.data.success ? res.data.data.username : 'Unknown'
+  } catch (err) {
+    console.error('Failed to fetch username for logging:', err.message)
+    return 'Unknown'
+  }
+}
 
 const getBookings = async (req, res, next) => {
   try {
@@ -68,14 +80,51 @@ const checkIn = async (req, res, next) => {
       [branch_id, room_id, guest_id, created_by, booking_type]
     )
 
-    await client.query('COMMIT')
+    await client.query('COMMIT');
+
+    // Asynchronously log check-in to history-service
+    ;(async () => {
+      try {
+        let roomNumber = 'Unknown'
+        try {
+          const roomRes = await axios.get(`${ROOM_SERVICE_URL}?branch_id=${branch_id}`)
+          const room = roomRes.data.data.find(r => r.id === room_id)
+          if (room) roomNumber = room.room_number
+        } catch (err) {
+          console.error('Failed to get room number for history logging:', err.message)
+        }
+
+        const performerUsername = await fetchUsername(created_by)
+
+        await axios.post(HISTORY_SERVICE_URL, {
+          branch_id,
+          room_id,
+          room_number: roomNumber,
+          booking_id: result.rows[0].id,
+          action: 'check_in',
+          performed_by: created_by,
+          performed_by_username: performerUsername,
+        })
+      } catch (err) {
+        console.error('Failed to write check_in history log:', err.message)
+      }
+    })()
+
     res.status(201).json({ success: true, data: result.rows[0] })
   } catch (err) {
-    await client.query('ROLLBACK')
-    console.error('Check-in error:', err.message)
+    if (client) {
+      try {
+        await client.query('ROLLBACK')
+      } catch (rollbackErr) {
+        console.error('Failed to rollback transaction:', rollbackErr.message)
+      }
+    }
+    console.error('Check-in error stack:', err.stack)
     res.status(500).json({ success: false, message: err.message })
   } finally {
-    client.release()
+    if (client) {
+      client.release()
+    }
   }
 }
 
@@ -83,6 +132,7 @@ const checkOut = async (req, res, next) => {
   const client = await pool.connect()
   try {
     const { id } = req.params
+    const { checked_out_by } = req.body
 
     await client.query('BEGIN')
 
@@ -156,7 +206,38 @@ const checkOut = async (req, res, next) => {
       console.error('Warning: Failed to set room to cleaning status')
     }
 
-    await client.query('COMMIT')
+    await client.query('COMMIT');
+
+    // Asynchronously log check-out to history-service
+    if (checked_out_by) {
+      (async () => {
+        try {
+          let roomNumber = 'Unknown'
+          try {
+            const roomRes = await axios.get(`${ROOM_SERVICE_URL}?branch_id=${booking.branch_id}`)
+            const room = roomRes.data.data.find(r => r.id === booking.room_id)
+            if (room) roomNumber = room.room_number
+          } catch (err) {
+            console.error('Failed to get room number for history logging:', err.message)
+          }
+
+          const performerUsername = await fetchUsername(checked_out_by)
+
+          await axios.post(HISTORY_SERVICE_URL, {
+            branch_id: booking.branch_id,
+            room_id: booking.room_id,
+            room_number: roomNumber,
+            booking_id: booking.id,
+            action: 'check_out',
+            performed_by: checked_out_by,
+            performed_by_username: performerUsername,
+          })
+        } catch (err) {
+          console.error('Failed to write check_out history log:', err.message)
+        }
+      })()
+    }
+
     res.json({ success: true, data: updateRes.rows[0], receipt: {
       stay_duration_hours: hoursDiff,
       room_price: totalRoomPrice,

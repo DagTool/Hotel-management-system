@@ -1,5 +1,6 @@
 const express = require('express')
 const router = express.Router()
+
 const {
   register,
   login,
@@ -11,7 +12,10 @@ const {
   getMe,
   getBranchSettings,
   refreshInviteCode,
-  deleteHotel
+  deleteHotel,
+  getStaff,
+  deleteStaff,
+  getUserById,
 } = require('../controllers/authController')
 
 // Auth cơ bản
@@ -33,5 +37,10 @@ router.delete('/hotels/:id', deleteHotel);
 // Chi nhánh
 router.get('/branch', getBranchSettings)
 router.post('/branch/refresh-invite', refreshInviteCode)
+
+// Nhân viên
+router.get('/staff', getStaff)
+router.delete('/staff/:id', deleteStaff)
+router.get('/users/:id', getUserById)
 
 module.exports = router

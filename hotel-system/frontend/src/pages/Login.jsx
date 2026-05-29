@@ -75,7 +75,6 @@ export default function Login() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-surface-800">Mật khẩu</label>
-              <a href="#" className="text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors">Quên mật khẩu?</a>
             </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-surface-400">

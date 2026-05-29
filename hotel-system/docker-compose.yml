@@ -217,6 +217,8 @@ services:
       DATABASE_URL:     postgresql://motel_user:motelpass@postgres:5432/booking_db
       ROOM_SERVICE_URL: http://room-service:3002/api/rooms
       SERVICE_SVC_URL:  http://service-svc:3003/api/services
+      HISTORY_SERVICE_URL: http://history-service:3007/api/histories
+      AUTH_SERVICE_URL: http://auth-service:3001/api/auth
     networks:
       - motel-net
     depends_on:
@@ -257,6 +259,27 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+
+  history-service:
+    build:
+      context: ./services/history-service
+      dockerfile: Dockerfile
+    container_name: motel-history
+    restart: unless-stopped
+    environment:
+      PORT:         3007
+      DATABASE_URL: postgresql://motel_user:motelpass@postgres:5432/history_db
+    networks:
+      - motel-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3007/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   # ══════════════════════════════════════════════════════════════════
   # FRONTEND  (React + Vite → build → Nginx)
