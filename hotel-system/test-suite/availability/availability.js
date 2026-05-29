@@ -2,7 +2,7 @@ const axios = require('axios');
 
 const ENDPOINTS = [
   { name: 'Gateway (Kong)', url: 'http://localhost:8000/api/guests?branch_id=00000000-0000-0000-0000-000000000002' },
-  { name: 'Frontend App', url: 'http://localhost:5173/login' }
+  { name: 'Frontend App', url: 'http://localhost:3000/login' }
 ];
 
 async function checkAvailability(pingsCount = 5) {

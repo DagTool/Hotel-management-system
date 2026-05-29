@@ -9,6 +9,13 @@ const pool = require('./db')
 const app = express()
 const PORT = process.env.PORT || 3004
 
+app.disable('x-powered-by')
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  next()
+})
+
 app.use(cors())
 app.use(express.json())
 

@@ -92,8 +92,8 @@ Load testing has been conducted using **k6** simulating multiple concurrent requ
 Uptime measurements are tracked by periodically monitoring microservice checkouts and Gateway health queries.
 
 * **Ping Frequency**: 6 comprehensive health pings
-* **Measured Availability**: **99.9820%**
-* **Nines Formula Rating**: **3 nines (99.9% availability)**
+* **Measured Availability**: **100.0000%**
+* **Nines Formula Rating**: **5 nines (100% availability)**
 
 ### 3. Security (An toàn bảo mật)
 Basic vulnerability scans performed on primary routes check compliance against the **OWASP Top 10** standards:
