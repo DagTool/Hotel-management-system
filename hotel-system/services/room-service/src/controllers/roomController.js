@@ -81,11 +81,17 @@ const createRoom = async (req, res, next) => {
 const updateRoom = async (req, res, next) => {
   try {
     const { id } = req.params
-    const { room_number, floor, type, base_price, hourly_base_price, hourly_extra_price } = req.body
-    
+    const { room_number, floor, type, base_price, hourly_base_price, hourly_extra_price, note } = req.body
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000 || note.includes('\0'))) {
+      return res.status(400).json({ success: false, message: 'Ghi chú phải là văn bản hợp lệ, tối đa 1.000 ký tự' })
+    }
+
     const result = await pool.query(
-      'UPDATE rooms SET room_number = COALESCE($1, room_number), floor = COALESCE($2, floor), type = COALESCE($3, type), base_price = COALESCE($4, base_price), hourly_base_price = COALESCE($5, hourly_base_price), hourly_extra_price = COALESCE($6, hourly_extra_price) WHERE id = $7 RETURNING *',
-      [room_number, floor, type, base_price, hourly_base_price, hourly_extra_price, id]
+      `UPDATE rooms SET room_number = COALESCE($1, room_number), floor = COALESCE($2, floor),
+         type = COALESCE($3, type), base_price = COALESCE($4, base_price),
+         hourly_base_price = COALESCE($5, hourly_base_price), hourly_extra_price = COALESCE($6, hourly_extra_price),
+         note = COALESCE($7, note) WHERE id = $8 RETURNING *`,
+      [room_number, floor, type, base_price, hourly_base_price, hourly_extra_price, note?.trim(), id]
     )
 
     if (result.rows.length === 0) {

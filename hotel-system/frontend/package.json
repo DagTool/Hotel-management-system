@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "dev:cloudflare": "vite --mode cloudflare",
+    "build:cloudflare": "vite build --mode cloudflare",
     "lint": "eslint .",
     "preview": "vite preview"
   },

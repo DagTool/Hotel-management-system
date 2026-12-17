@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
+import RecordNote from '../components/RecordNote';
 import {
   Users, Search, UserPlus, Edit2, ShieldOff, Shield,
   X, Loader2, Phone, CreditCard, Star, AlertTriangle
@@ -154,6 +155,7 @@ export default function GuestsPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">CCCD</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Điểm thưởng</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Trạng thái</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Ghi chú</th>
                   <th className="px-5 py-3" />
                 </tr>
               </thead>
@@ -190,6 +192,15 @@ export default function GuestsPage() {
                       {g.is_blacklisted
                         ? <span className="badge badge-danger flex items-center gap-1 w-fit"><AlertTriangle size={10} />Blacklist</span>
                         : <span className="badge badge-success">Hoạt động</span>}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <RecordNote
+                        note={g.note}
+                        subject={g.full_name}
+                        endpoint={`/guests/${g.id}`}
+                        placeholder="Ví dụ: Khách ưu tiên phòng yên tĩnh"
+                        onSaved={(note) => setGuests((current) => current.map((guest) => guest.id === g.id ? { ...guest, note } : guest))}
+                      />
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-1 justify-end">

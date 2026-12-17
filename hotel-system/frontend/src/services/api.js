@@ -2,6 +2,10 @@ import axios from 'axios';
 
 // Tự động xác định Base URL của API Gateway dựa trên môi trường truy cập
 const getBaseURL = () => {
+  // Build Cloudflare (vite --mode cloudflare) đặt VITE_API_URL=/api: API cùng origin với trang web.
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
   const { hostname, protocol } = window.location;
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return 'http://localhost:8000/api';

@@ -44,11 +44,16 @@ const createGuest = async (req, res, next) => {
 const updateGuest = async (req, res, next) => {
   try {
     const { id } = req.params
-    const { full_name, phone, id_number, loyalty_points } = req.body
-    
+    const { full_name, phone, id_number, loyalty_points, note } = req.body
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000 || note.includes('\0'))) {
+      return res.status(400).json({ success: false, message: 'Ghi chú phải là văn bản hợp lệ, tối đa 1.000 ký tự' })
+    }
+
     const result = await pool.query(
-      'UPDATE guests SET full_name = COALESCE($1, full_name), phone = COALESCE($2, phone), id_number = COALESCE($3, id_number), loyalty_points = COALESCE($4, loyalty_points) WHERE id = $5 RETURNING *',
-      [full_name, phone, id_number, loyalty_points, id]
+      `UPDATE guests SET full_name = COALESCE($1, full_name), phone = COALESCE($2, phone),
+         id_number = COALESCE($3, id_number), loyalty_points = COALESCE($4, loyalty_points),
+         note = COALESCE($5, note) WHERE id = $6 RETURNING *`,
+      [full_name, phone, id_number, loyalty_points, note?.trim(), id]
     )
 
     if (result.rows.length === 0) {

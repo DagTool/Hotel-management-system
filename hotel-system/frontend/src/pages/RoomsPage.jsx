@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import CheckInModal from '../components/CheckInModal';
 import CheckOutModal from '../components/CheckOutModal';
+import RecordNote from '../components/RecordNote';
 
 const STATUS_OPTIONS = [
   { value: 'available', label: 'Phòng trống', cls: 'badge-success' },
@@ -433,6 +434,7 @@ export default function RoomsPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Giờ đầu</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Giờ thêm</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Trạng thái</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Ghi chú</th>
                   <th className="px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide text-right">Hành động</th>
                 </tr>
               </thead>
@@ -469,6 +471,15 @@ export default function RoomsPage() {
                           Quản lý
                         </button>
                       )}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <RecordNote
+                        note={room.note}
+                        subject={`Phòng ${room.room_number}`}
+                        endpoint={`/rooms/${room.id}`}
+                        placeholder="Ví dụ: Quạt bị hỏng, cần kiểm tra"
+                        onSaved={(note) => setRooms((current) => current.map((item) => item.id === room.id ? { ...item, note } : item))}
+                      />
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-1 justify-end">
