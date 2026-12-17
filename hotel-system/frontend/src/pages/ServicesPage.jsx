@@ -27,8 +27,8 @@ function ServiceModal({ service, onClose, onSaved, branchId }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-900/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl animate-slide-up">
+    <div className="modal-overlay animate-fade-in">
+      <div className="modal-panel max-w-md overflow-y-auto animate-slide-up">
         <div className="flex items-center justify-between px-6 py-4 border-b border-surface-100">
           <h3 className="font-bold text-surface-900">{service ? 'Cập nhật dịch vụ' : 'Thêm dịch vụ mới'}</h3>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-100 text-surface-400"><X size={18} /></button>
@@ -107,7 +107,7 @@ export default function ServicesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Coffee size={20} className="text-primary-600" />
           <h1 className="text-lg font-bold text-surface-900">Dịch vụ</h1>

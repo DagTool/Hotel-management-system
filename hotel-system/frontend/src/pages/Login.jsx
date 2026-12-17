@@ -1,8 +1,9 @@
-import React, { useState, useContext } from 'react';
+import { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
-import { KeyRound, User, Loader2, Hotel } from 'lucide-react';
+import AuthLayout from '../components/AuthLayout';
+import { KeyRound, User, Loader2 } from 'lucide-react';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -34,79 +35,69 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-surface-100 to-surface-200 relative overflow-hidden">
-      {/* Background Decorators */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-500/20 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-400/20 rounded-full blur-3xl"></div>
+    <AuthLayout title="Đăng nhập" description="Truy cập hệ thống quản lý khách sạn của bạn.">
+      {error && (
+        <div role="alert" className="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
+          {error}
+        </div>
+      )}
 
-      <div className="w-full max-w-md p-8 glass-panel rounded-2xl relative z-10 transition-all duration-300 hover:shadow-2xl">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 text-primary-600 mb-4 shadow-inner">
-            <Hotel size={32} />
+      <form onSubmit={handleLogin} className="space-y-4">
+        <div className="space-y-2">
+          <label htmlFor="login-username" className="text-sm font-medium text-surface-800">Tên đăng nhập</label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-surface-400">
+              <User size={18} />
+            </div>
+            <input
+              type="text"
+              id="login-username"
+              autoComplete="username"
+              className="input-field pl-10"
+              placeholder="Nhập username..."
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
           </div>
-          <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Hotel Management</h2>
-          <p className="text-surface-500 mt-2">Đăng nhập để quản lý hệ thống của bạn</p>
         </div>
 
-        {error && (
-          <div className="mb-4 p-4 bg-danger-500/10 border border-danger-500/20 rounded-lg text-danger-500 text-sm flex items-center">
-            {error}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="text-sm font-medium text-surface-800">Mật khẩu</label>
           </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-surface-800">Tên đăng nhập</label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-surface-400">
-                <User size={18} />
-              </div>
-              <input
-                type="text"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-surface-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
-                placeholder="Nhập username..."
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-surface-400">
+              <KeyRound size={18} />
             </div>
+            <input
+              type="password"
+              id="login-password"
+              autoComplete="current-password"
+              className="input-field pl-10"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-surface-800">Mật khẩu</label>
-            </div>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-surface-400">
-                <KeyRound size={18} />
-              </div>
-              <input
-                type="password"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-surface-200 bg-white/50 focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-primary-500/30"
-          >
-            {loading ? <Loader2 className="animate-spin" size={20} /> : 'Đăng nhập'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <span className="text-surface-500 text-sm">Chưa có tài khoản? </span>
-          <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium text-sm transition-colors">
-            Đăng ký ngay
-          </Link>
         </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn-primary flex w-full items-center justify-center py-2.5"
+        >
+          {loading ? <Loader2 className="animate-spin" size={20} /> : 'Đăng nhập'}
+        </button>
+      </form>
+
+      <div className="mt-6 text-center">
+        <span className="text-surface-500 text-sm">Chưa có tài khoản? </span>
+        <Link to="/register" className="text-primary-600 hover:text-primary-700 font-medium text-sm transition-colors">
+          Đăng ký ngay
+        </Link>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

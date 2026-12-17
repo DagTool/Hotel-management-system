@@ -35,7 +35,7 @@ function NoteDialog({ note, subject, endpoint, placeholder, onClose, onSaved }) 
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-surface-900/50"
+      className="modal-panel m-auto w-[calc(100%-2rem)] max-w-md p-0 backdrop:bg-surface-950/45"
       onCancel={(event) => {
         event.preventDefault();
         if (!saving) onClose();

@@ -79,8 +79,8 @@ export default function CheckInModal({ isOpen, onClose, selectedRoom, onCheckInS
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-900/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl flex flex-col max-h-[90vh] animate-slide-up">
+    <div className="modal-overlay animate-fade-in">
+      <div className="modal-panel flex max-w-lg flex-col animate-slide-up">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-surface-100 bg-surface-50 rounded-t-2xl">
           <div>

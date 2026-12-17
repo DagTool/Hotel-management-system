@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
+import { buildMonthlyRevenueFile, currentRevenueMonth } from '../services/revenueExport';
 import {
   ReceiptText, CheckCircle2, XCircle, Clock,
-  TrendingUp, RefreshCw, ChevronDown, Loader2,
+  TrendingUp, RefreshCw, Download, Loader2,
   CreditCard, Banknote, Smartphone
 } from 'lucide-react';
 
@@ -20,12 +21,14 @@ const formatVND = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency', cur
 const formatDate = (d) => d ? new Date(d).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
 
 export default function PaymentsPage() {
-  const { user } = useContext(AuthContext);
+  const { user, hotels } = useContext(AuthContext);
   const [payments, setPayments] = useState([]);
   const [summary, setSummary]   = useState(null);
   const [loading, setLoading]   = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-  const [tab, setTab] = useState('list'); // 'list' | 'report'
+  const [revenueMonth, setRevenueMonth] = useState(currentRevenueMonth);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
 
   const fetchPayments = async () => {
     setLoading(true);
@@ -65,21 +68,68 @@ export default function PaymentsPage() {
 
   const pending = payments.filter((p) => p.status === 'pending').length;
 
+  const exportRevenue = async (event) => {
+    event.preventDefault();
+    if (exporting || !user.branch_id) return;
+    setExporting(true);
+    setExportError('');
+    try {
+      const { data } = await api.get('/payments', { params: { branch_id: user.branch_id } });
+      if (!data.success || !Array.isArray(data.data)) throw new Error('Invalid payment response');
+      const hotel = hotels.find((item) => item.id === user.hotel_id);
+      const file = await buildMonthlyRevenueFile({
+        payments: data.data,
+        month: revenueMonth,
+        branch: user.branch_name || hotel?.name || user.branch_id,
+        methodLabels: METHOD_LABELS,
+      });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `doanh-thu-${revenueMonth}.xlsx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setExportError(err.response?.data?.message || 'Không thể xuất Excel. Vui lòng thử lại.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <ReceiptText size={20} className="text-primary-600" />
           <h1 className="text-lg font-bold text-surface-900">Thanh toán</h1>
           {pending > 0 && <span className="badge badge-warning ml-1">{pending} chờ xác nhận</span>}
         </div>
         <div className="flex items-center gap-2">
+          <form onSubmit={exportRevenue} className="flex flex-wrap items-center gap-2">
+            <label htmlFor="revenue-month" className="text-xs font-semibold text-surface-600">Tháng doanh thu</label>
+            <input
+              id="revenue-month"
+              type="month"
+              required
+              pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+              placeholder="YYYY-MM"
+              value={revenueMonth}
+              disabled={exporting}
+              onChange={(event) => { setRevenueMonth(event.target.value); setExportError(''); }}
+              className="input-field w-auto text-xs"
+            />
+            <button type="submit" disabled={exporting || !revenueMonth || !user.branch_id} className="btn-primary flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs">
+              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              Xuất Excel
+            </button>
+          </form>
           <button onClick={() => { fetchPayments(); fetchReport(); }} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
             <RefreshCw size={13} />
           </button>
         </div>
       </div>
+      {exportError && <p role="alert" className="text-sm text-danger-600">{exportError}</p>}
 
       {/* Summary cards */}
       {summary && (

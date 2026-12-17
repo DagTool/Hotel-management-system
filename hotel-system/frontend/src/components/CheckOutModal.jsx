@@ -121,8 +121,8 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
   const totalServiceCost = bookingServices.reduce((sum, item) => sum + Number(item.total_price), 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-900/50 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl animate-slide-up flex flex-col max-h-[90vh]">
+    <div className="modal-overlay animate-fade-in">
+      <div className="modal-panel flex max-w-lg flex-col animate-slide-up">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-surface-100 bg-surface-50 rounded-t-2xl shrink-0">
           <div>

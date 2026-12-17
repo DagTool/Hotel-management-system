@@ -1,10 +1,10 @@
-import React, { useContext } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import {
   LayoutDashboard, Users, DoorOpen, LogOut,
-  ReceiptText, Coffee, Building2, ChevronRight, Settings,
-  UserCheck, Clock
+  ReceiptText, Coffee, ChevronRight, Settings,
+  UserCheck, Clock, Menu, X
 } from 'lucide-react';
 import HotelSwitcher from './HotelSwitcher';
 
@@ -22,6 +22,8 @@ const PAGE_TITLES = {
 export default function Layout() {
   const { user, logout } = useContext(AuthContext);
   const location = useLocation();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationButton = useRef(null);
 
   const pageTitle = PAGE_TITLES[location.pathname] || 'Trang chủ';
 
@@ -37,99 +39,89 @@ export default function Layout() {
   ];
 
   return (
-    <div className="flex h-screen bg-surface-50 font-sans overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-60 bg-surface-950 text-surface-50 flex flex-col shrink-0 z-20">
-        {/* Logo */}
-        <div className="h-16 flex items-center px-5 border-b border-surface-800/60">
-          <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center mr-2.5 shadow-lg shadow-primary-900/60">
-            <Building2 size={16} className="text-white" />
-          </div>
-          <div>
-            <p className="text-sm font-bold tracking-wide text-white leading-none">Hotel System</p>
-            <p className="text-[10px] text-surface-500 font-medium mt-0.5">Management</p>
-          </div>
-        </div>
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface-50">
+      <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-primary-800 bg-primary-900 px-4 text-white sm:px-6">
+        <button
+          ref={navigationButton}
+          type="button"
+          aria-label={navigationOpen ? 'Đóng điều hướng' : 'Mở điều hướng'}
+          aria-expanded={navigationOpen}
+          aria-controls="workspace-sidebar"
+          onClick={() => setNavigationOpen((open) => !open)}
+          className="rounded-lg p-2 text-primary-100 hover:bg-primary-800 md:hidden"
+        >
+          {navigationOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <NavLink to="/" onClick={() => setNavigationOpen(false)} className="flex shrink-0 items-center gap-2.5 rounded-lg font-bold">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary-100 text-primary-900" aria-hidden="true">
+            <span className="app-logo size-6" />
+          </span>
+          <span className="text-sm">Hotel System</span>
+        </NavLink>
+        <ChevronRight size={14} className="shrink-0 text-primary-300" aria-hidden="true" />
+        <span className="min-w-0 truncate text-xs font-medium text-primary-100 sm:text-sm">{pageTitle}</span>
+      </header>
 
-        {/* Hotel Switcher — chỉ hiện với Admin */}
-        {user?.role === 'admin' && (
-          <div className="px-3 py-2 border-b border-surface-800/60">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-surface-600 mb-1.5 px-1">
-              Hotel đang quản lý
-            </p>
-            <HotelSwitcher />
-          </div>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside
+          id="workspace-sidebar"
+          className={`${navigationOpen ? 'flex' : 'hidden'} relative z-20 max-h-[56dvh] shrink-0 flex-col border-b border-surface-200 bg-surface-100 md:flex md:max-h-none md:w-56 md:border-r md:border-b-0`}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && navigationOpen) {
+              setNavigationOpen(false);
+              navigationButton.current?.focus();
+            }
+          }}
+        >
+          {user?.role === 'admin' && (
+            <div className="shrink-0 border-b border-surface-200 px-3 py-3">
+              <p className="mb-1.5 px-1 text-[11px] font-semibold text-surface-600">Khách sạn đang quản lý</p>
+              <HotelSwitcher />
+            </div>
+          )}
 
-        {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-widest text-surface-600 mb-2">
-            Menu
-          </p>
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
+          <nav aria-label="Điều hướng chính" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
+            {menuItems.map(({ name, icon: Icon, path }) => (
               <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/'}
+                key={path}
+                to={path}
+                end={path === '/'}
+                onClick={() => setNavigationOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center px-3 py-2.5 rounded-xl transition-all duration-150 group text-sm ${
+                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
-                      ? 'bg-primary-600/20 text-primary-300 font-semibold'
-                      : 'text-surface-400 hover:bg-surface-800/60 hover:text-surface-200 font-medium'
+                      ? 'bg-white font-semibold text-primary-800 shadow-sm ring-1 ring-inset ring-surface-200'
+                      : 'font-medium text-surface-600 hover:bg-surface-200 hover:text-surface-900'
                   }`
                 }
               >
-                {({ isActive }) => (
-                  <>
-                    <Icon size={16} className={`mr-3 shrink-0 ${isActive ? 'text-primary-400' : 'text-surface-500 group-hover:text-surface-300'}`} />
-                    <span className="flex-1">{item.name}</span>
-                    {isActive && <ChevronRight size={14} className="text-primary-400 opacity-60" />}
-                  </>
-                )}
+                <Icon size={17} className="shrink-0" aria-hidden="true" />
+                {name}
               </NavLink>
-            );
-          })}
-        </nav>
+            ))}
+          </nav>
 
-        {/* User */}
-        <div className="p-3 border-t border-surface-800/60">
-          <div className="flex items-center px-3 py-2 rounded-xl bg-surface-900/60 mb-1">
-            <div className="w-7 h-7 rounded-lg bg-primary-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
-              {user?.username?.charAt(0).toUpperCase()}
+          <div className="shrink-0 border-t border-surface-200 p-3">
+            <div className="flex items-center gap-2.5 rounded-lg bg-white px-3 py-2 ring-1 ring-inset ring-surface-200">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-800" aria-hidden="true">
+                {user?.username?.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-surface-900">{user?.username}</p>
+                <p className="truncate text-[11px] text-surface-500">{user?.role === 'admin' ? 'Quản trị viên' : 'Nhân viên'}</p>
+              </div>
             </div>
-            <div className="ml-2.5 overflow-hidden">
-              <p className="text-xs font-semibold text-surface-200 truncate leading-none">{user?.username}</p>
-              <p className="text-[10px] text-surface-500 mt-0.5 truncate capitalize">{user?.role}</p>
-            </div>
+            <button onClick={logout} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-surface-600 hover:bg-danger-50 hover:text-danger-700">
+              <LogOut size={15} />
+              Đăng xuất
+            </button>
           </div>
-          <button
-            onClick={logout}
-            className="w-full flex items-center px-3 py-2 text-surface-500 hover:text-danger-400 hover:bg-danger-500/10 rounded-xl transition-colors text-xs font-medium"
-          >
-            <LogOut size={14} className="mr-2.5" />
-            Đăng xuất
-          </button>
-        </div>
-      </aside>
+        </aside>
 
-      {/* Main */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Topbar */}
-        <header className="h-16 bg-white border-b border-surface-200 flex items-center justify-between px-8 shrink-0 z-10">
-          <div className="flex items-center space-x-2">
-            <span className="text-surface-400 text-sm">Hotel System</span>
-            <ChevronRight size={14} className="text-surface-300" />
-            <span className="text-surface-900 text-sm font-semibold">{pageTitle}</span>
+        <main className="workspace min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+            <Outlet />
           </div>
-          <div className="flex items-center gap-3">
-          </div>
-        </header>
-
-        {/* Content */}
-        <main className="flex-1 overflow-y-auto p-8 bg-surface-50">
-          <Outlet />
         </main>
       </div>
     </div>

@@ -52,7 +52,7 @@ export default function HistoryPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Clock size={20} className="text-primary-600" />
           <h1 className="text-lg font-bold text-surface-900">Lịch sử hoạt động</h1>

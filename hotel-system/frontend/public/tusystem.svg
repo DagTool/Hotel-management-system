@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <style>
+    .tu-logo { fill: #0D1527; }
+    @media (prefers-color-scheme: dark) {
+      .tu-logo { fill: #FFFFFF; }
+    }
+  </style>
+  
+  <path class="tu-logo" d="
+    M 14 16
+    H 68
+    V 32
+    H 46
+    V 68
+    Q 46 76 50 80
+    A 25 25 0 0 1 31 55
+    V 32
+    H 14
+    Z
+    M 22 23
+    V 25
+    H 39
+    V 55
+    C 39 60 39 64 41 68
+    L 41 25
+    H 60
+    V 23
+    Z
+  " fill-rule="evenodd" />
+
+  
+  <path class="tu-logo" d="
+    M 76 16
+    H 85
+    V 54
+    A 30 30 0 0 1 25 54
+    V 32
+    H 33
+    V 54
+    A 22 22 0 0 0 76 54
+    Z
+  " />
+</svg>

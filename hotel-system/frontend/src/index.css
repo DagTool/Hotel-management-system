@@ -1,21 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
 
 @theme {
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  /* Primary - Indigo/Slate */
-  --color-primary-50:  #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-200: #c7d2fe;
-  --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
+  /* Brand */
+  --color-primary-50:  #edf5f1;
+  --color-primary-100: #deeee6;
+  --color-primary-200: #c4e0d1;
+  --color-primary-300: #9bc6b1;
+  --color-primary-400: #73a88d;
+  --color-primary-500: #4d866d;
+  --color-primary-600: #2f664f;
+  --color-primary-700: #25533f;
+  --color-primary-800: #1b4233;
+  --color-primary-900: #143429;
 
   /* Success */
   --color-success-50:  #f0fdf4;
@@ -42,17 +42,17 @@
   --color-danger-700: #be123c;
 
   /* Surface */
-  --color-surface-50:  #f8fafc;
-  --color-surface-100: #f1f5f9;
-  --color-surface-200: #e2e8f0;
-  --color-surface-300: #cbd5e1;
-  --color-surface-400: #94a3b8;
-  --color-surface-500: #64748b;
-  --color-surface-600: #475569;
-  --color-surface-700: #334155;
-  --color-surface-800: #1e293b;
-  --color-surface-900: #0f172a;
-  --color-surface-950: #020617;
+  --color-surface-50:  #f6f7f5;
+  --color-surface-100: #edf0ec;
+  --color-surface-200: #dfe4df;
+  --color-surface-300: #c5cec7;
+  --color-surface-400: #819086;
+  --color-surface-500: #5d6b61;
+  --color-surface-600: #4c5a51;
+  --color-surface-700: #3c4a42;
+  --color-surface-800: #2c3b32;
+  --color-surface-900: #202d25;
+  --color-surface-950: #151f19;
 }
 
 @layer base {
@@ -65,6 +65,17 @@
   body {
     @apply bg-surface-50 text-surface-900 font-sans antialiased;
     font-feature-settings: "cv11", "ss01";
+  }
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   ::-webkit-scrollbar {
     width: 6px;
@@ -81,47 +92,77 @@
   }
 }
 
-@layer utilities {
-  .glass-panel {
-    @apply bg-white/80 backdrop-blur-md border border-white/60 shadow-xl shadow-surface-900/5;
+@layer components {
+  .app-logo {
+    background-color: currentColor;
+    mask: url('/tusystem.svg') center / contain no-repeat;
   }
+
+  .auth-shell {
+    @apply grid min-h-dvh place-items-center px-4 py-8 sm:py-12;
+    background: radial-gradient(ellipse at 50% 0%, var(--color-primary-100), transparent 55%), var(--color-surface-50);
+  }
+
+  .auth-card {
+    @apply w-full rounded-2xl border border-surface-200 border-t-4 border-t-primary-700 bg-white p-5 shadow-sm sm:p-8;
+  }
+
+  .modal-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-surface-950/45 p-4;
+  }
+
+  .modal-panel {
+    @apply max-h-[calc(100dvh-2rem)] w-full rounded-xl border border-surface-200 bg-white shadow-xl;
+  }
+
   .card {
-    @apply bg-white rounded-2xl border border-surface-200/80 shadow-sm;
+    @apply rounded-xl border border-surface-200 bg-white;
+    box-shadow: 0 1px 2px #202d250a;
   }
   .btn-primary {
-    @apply px-5 py-2.5 bg-primary-600 hover:bg-primary-700 active:bg-primary-800
-           text-white rounded-xl font-semibold text-sm transition-all duration-150
-           shadow-md shadow-primary-500/25 hover:shadow-lg hover:shadow-primary-500/30
-           hover:-translate-y-px active:translate-y-0
-           disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none;
+    @apply px-4 py-2 bg-primary-700 hover:bg-primary-800 active:bg-primary-900
+           text-white rounded-lg font-semibold text-sm transition-colors
+           disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .btn-secondary {
-    @apply px-5 py-2.5 bg-surface-100 hover:bg-surface-200 active:bg-surface-300
-           text-surface-700 rounded-xl font-semibold text-sm transition-all duration-150
+    @apply px-4 py-2 bg-white hover:bg-surface-50 active:bg-surface-100
+           text-surface-700 rounded-lg font-semibold text-sm transition-colors
            border border-surface-200 hover:border-surface-300
            disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .btn-danger {
-    @apply px-5 py-2.5 bg-danger-600 hover:bg-danger-700
-           text-white rounded-xl font-semibold text-sm transition-all duration-150
-           shadow-md shadow-danger-500/25
+    @apply px-4 py-2 bg-danger-600 hover:bg-danger-700
+           text-white rounded-lg font-semibold text-sm transition-colors
            disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .input-field {
-    @apply w-full px-4 py-2.5 rounded-xl border border-surface-200
-           bg-surface-50 focus:bg-white
-           focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400
-           outline-none transition-all duration-150
+    @apply w-full px-3 py-2 rounded-lg border border-surface-300
+           bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-600
+           outline-none transition-colors
            text-surface-900 placeholder-surface-400 text-sm;
   }
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
   }
-  .badge-success { @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-success-100 text-success-700; }
-  .badge-danger  { @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-danger-100  text-danger-700;  }
-  .badge-warning { @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-warning-100 text-warning-700; }
-  .badge-primary { @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-primary-100 text-primary-700; }
-  .badge-surface { @apply inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-surface-100 text-surface-600; }
+  .badge-success { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-100 text-success-700; }
+  .badge-danger  { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger-100 text-danger-700; }
+  .badge-warning { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-100 text-warning-700; }
+  .badge-primary { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-700; }
+  .badge-surface { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-100 text-surface-600; }
+}
+
+@layer utilities {
+  .workspace h1 {
+    @apply text-xl font-bold tracking-tight sm:text-2xl;
+  }
+
+  .workspace thead {
+    @apply bg-surface-50;
+  }
+
+  .workspace thead th {
+    @apply normal-case tracking-normal text-surface-600;
+  }
 
   .animate-fade-in {
     animation: fadeIn 0.2s ease-out;

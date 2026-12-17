@@ -69,6 +69,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      <h1 className="text-surface-900">Sơ đồ phòng</h1>
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {statuses.map((s) => {
@@ -78,7 +79,7 @@ export default function Dashboard() {
             <button
               key={s}
               onClick={() => setFilter(filter === s ? 'all' : s)}
-              className={`card p-5 text-left hover:shadow-md transition-all duration-150 cursor-pointer
+              className={`card p-4 text-left transition-colors hover:border-primary-300 cursor-pointer
                 ${filter === s ? `ring-2 ring-primary-500 ${cfg.bg}` : 'hover:-translate-y-0.5'}`}
             >
               <div className="flex items-center justify-between mb-3">
@@ -94,7 +95,7 @@ export default function Dashboard() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Layers size={16} className="text-surface-400" />
           <h2 className="text-sm font-semibold text-surface-700">
@@ -140,9 +141,9 @@ export default function Dashboard() {
               <div
                 key={room.id}
                 onClick={() => handleRoomClick(room)}
-                className={`card p-4 border-2 transition-all duration-200
+                className={`card p-3.5 transition-colors sm:p-4
                   ${cfg.border} ${cfg.bg}
-                  ${clickable ? 'cursor-pointer hover:shadow-md hover:-translate-y-0.5' : 'opacity-70 cursor-default'}`}
+                  ${clickable ? 'cursor-pointer hover:border-primary-400' : 'cursor-default'}`}
               >
                 {/* Room number + status */}
                 <div className="flex justify-between items-start mb-3">

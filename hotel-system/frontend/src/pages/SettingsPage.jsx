@@ -65,7 +65,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-surface-900 flex items-center">
           <Settings className="mr-3 text-primary-600" /> Cài đặt hệ thống
         </h1>
