@@ -10,5 +10,9 @@ export default defineConfig({
   ],
   server: {
     port: 3000,
+    // Dev với Worker local (`wrangler dev` mặc định cổng 8787)
+    proxy: {
+      '/api': { target: 'http://localhost:8787', changeOrigin: true },
+    },
   }
 })

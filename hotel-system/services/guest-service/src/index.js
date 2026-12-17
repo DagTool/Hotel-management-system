@@ -45,7 +45,7 @@ app.use(errorHandler)
 
 const start = async () => {
   try {
-    await pool.query('SELECT 1')
+    await pool.query("ALTER TABLE guests ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''")
     app.listen(PORT, () => {
       console.log(`Guest Service running on port ${PORT}`)
     })

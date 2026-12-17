@@ -183,6 +183,12 @@ The entire system (databases, services, cache, API gateway, and frontend) is con
 
 ---
 
+## 6b. Chạy trên Cloudflare + Supabase (không cần Docker)
+
+Có thể triển khai bản gộp 1 Cloudflare Worker và dữ liệu trên Supabase thay cho stack Docker ở trên. Xem hướng dẫn và các thay đổi trong [hotel-system/cloudflare/README.md](hotel-system/cloudflare/README.md).
+
+---
+
 ## 7. Testing
 
 The repository contains a fully automated test runner validating the system against various quality metrics.

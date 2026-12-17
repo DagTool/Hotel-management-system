@@ -1,0 +1,2 @@
+# Shell script chạy trong container Linux phải dùng LF, nếu không sẽ lỗi "/bin/bash^M: bad interpreter".
+*.sh text eol=lf
