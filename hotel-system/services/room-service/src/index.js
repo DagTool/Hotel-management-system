@@ -3,6 +3,7 @@ const cors = require('cors')
 require('dotenv').config()
 
 const roomRoutes = require('./routes/roomRoutes')
+const { updateBookingRoomStatus } = require('./controllers/roomController')
 const { errorHandler, notFound } = require('./middlewares/errorHandler')
 const pool = require('./db')
 
@@ -31,6 +32,7 @@ app.get('/health', async (req, res) => {
 
 // Routes
 app.use('/api/rooms', roomRoutes)
+app.patch('/internal/rooms/:id/status', updateBookingRoomStatus)
 
 // 404 + Error handler
 app.use(notFound)

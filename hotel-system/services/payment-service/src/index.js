@@ -3,6 +3,7 @@ const cors = require('cors')
 require('dotenv').config()
 
 const paymentRoutes = require('./routes/paymentRoutes')
+const { stageCheckoutPayment, publishCheckoutPayment } = require('./controllers/paymentController')
 const { errorHandler, notFound } = require('./middlewares/errorHandler')
 const pool = require('./db')
 
@@ -30,13 +31,15 @@ app.get('/health', async (req, res) => {
 })
 
 app.use('/api/payments', paymentRoutes)
+app.post('/internal/payments/checkout', stageCheckoutPayment)
+app.patch('/internal/payments/:id/publish', publishCheckoutPayment)
 
 app.use(notFound)
 app.use(errorHandler)
 
 const start = async () => {
   try {
-    await pool.query('SELECT 1')
+    await pool.query('ALTER TABLE payments ADD COLUMN IF NOT EXISTS checkout_staged BOOLEAN NOT NULL DEFAULT FALSE')
     app.listen(PORT, () => {
       console.log(`Payment Service running on port ${PORT}`)
     })

@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { ApiError, assertOwnBranch, currentBranch, isUniqueViolation, parseBody, parseParam, parseQuery, uuid } from '../http'
-import type { AppEnv } from '../types'
+import { ApiError, assertOwnBranch, currentBranch, isUniqueViolation, parseBody, parseParam, parseQuery, requireAdmin, uuid } from '../http'
+import type { AppEnv, Tx } from '../types'
 
-const PAYMENT_METHODS = ['cash', 'transfer', 'card'] as const
+export const paymentMethod = z.enum(['cash', 'transfer', 'card'])
 
 const listQuery = z.object({ branch_id: uuid, booking_id: uuid.optional() })
 
@@ -17,7 +17,7 @@ const createBody = z.object({
   branch_id: uuid,
   booking_id: uuid,
   amount: z.coerce.number().positive().optional(),
-  method: z.enum(PAYMENT_METHODS, { message: `method must be one of: ${PAYMENT_METHODS.join(', ')}` }),
+  method: paymentMethod,
   note: z.string().max(500).optional(),
 })
 
@@ -25,6 +25,29 @@ const ALREADY_PAID = 'Booking đã được thanh toán thành công trước đ
 const NOT_PENDING = 'Payment not found or not in pending status'
 
 export const payments = new Hono<AppEnv>()
+
+// Callers lock the booking before creating or reusing a payment.
+export async function recordPayment(tx: Tx, bookingId: string, branchId: string, amount: number, method: string, note?: string) {
+  const [existing] = await tx`
+    select * from payment_svc.payments
+    where booking_id = ${bookingId} and branch_id = ${branchId} and status in ('pending', 'success')
+    order by (status = 'success') desc, created_at, id limit 1`
+  if (existing?.status === 'success') throw new ApiError(409, ALREADY_PAID)
+  if (existing) {
+    if (Number(existing.amount) === amount) return existing
+    const [updated] = await tx`
+      update payment_svc.payments set amount = ${amount}
+      where id = ${existing.id} and status = 'pending' returning *`
+    if (!updated) throw new ApiError(409, 'Giao dịch đã được xử lý')
+    return updated
+  }
+
+  const [created] = await tx`
+    insert into payment_svc.payments (branch_id, booking_id, amount, method, status, note)
+    values (${branchId}, ${bookingId}, ${amount}, ${method}, 'pending', ${note ?? null})
+    returning *`
+  return created
+}
 
 // '/report' khai báo trước '/:id' để không bị nuốt route.
 payments.get('/report', async (c) => {
@@ -50,8 +73,9 @@ payments.get('/report', async (c) => {
   const [summary] = await sql`
     select
       count(*) filter (where status = 'success') as total_transactions,
-      coalesce(sum(amount) filter (where status = 'success'), 0) as total_revenue
-    from payment_svc.payments where branch_id = ${branchId}`
+      coalesce(sum(amount) filter (where status = 'success'), 0) as total_revenue,
+      coalesce(sum(amount) filter (where status = 'pending'), 0) as pending_amount
+    from payment_svc.payments where branch_id = ${branchId} ${fromFilter} ${toFilter}`
 
   return c.json({ success: true, summary, breakdown })
 })
@@ -74,7 +98,7 @@ payments.get('/:id', async (c) => {
   return c.json({ success: true, data: payment })
 })
 
-// Không truyền amount thì lấy booking.total_amount (đã gồm tiền phòng + dịch vụ lúc check-out).
+// The completed booking is the source of truth for the payment total.
 payments.post('/', async (c) => {
   const body = await parseBody(c, createBody)
   const branchId = assertOwnBranch(c, body.branch_id)
@@ -82,35 +106,27 @@ payments.post('/', async (c) => {
   const payment = await c.get('sql').begin(async (tx) => {
     // Khóa booking để hai lần thanh toán đồng thời không cùng lọt qua bước kiểm tra.
     const [booking] = await tx`
-      select id, total_amount from booking_svc.bookings
+      select id, total_amount, status from booking_svc.bookings
       where id = ${body.booking_id} and branch_id = ${branchId} for update`
     if (!booking) throw new ApiError(404, 'Booking not found')
 
-    const paid = await tx`
-      select 1 from payment_svc.payments where booking_id = ${booking.id} and status = 'success'`
-    if (paid.length > 0) throw new ApiError(409, ALREADY_PAID)
-
-    const amount = body.amount ?? Number(booking.total_amount)
-    if (!(amount > 0)) {
-      throw new ApiError(400, 'Số tiền thanh toán không hợp lệ. Hãy truyền amount hoặc đảm bảo booking đã check-out.')
-    }
-
-    const [created] = await tx`
-      insert into payment_svc.payments (branch_id, booking_id, amount, method, status, note)
-      values (${branchId}, ${booking.id}, ${amount}, ${body.method}, 'pending', ${body.note ?? null})
-      returning *`
-    return created
+    const amount = Number(booking.total_amount)
+    if (booking.status !== 'completed' || !(amount > 0)) throw new ApiError(409, 'Booking chưa có hóa đơn cần thanh toán')
+    if (body.amount !== undefined && body.amount !== amount) throw new ApiError(400, 'Số tiền không khớp với hóa đơn')
+    return recordPayment(tx, booking.id, branchId, amount, body.method, body.note)
   })
 
   return c.json({ success: true, data: payment }, 201)
 })
 
 payments.patch('/:id/confirm', async (c) => {
+  requireAdmin(c, 'Chỉ quản trị viên mới có quyền xác nhận thanh toán')
   const id = parseParam(c, 'id')
   try {
     const [payment] = await c.get('sql')`
       update payment_svc.payments set status = 'success'
       where id = ${id} and branch_id = ${currentBranch(c)} and status = 'pending'
+        and exists (select 1 from booking_svc.bookings where id = payment_svc.payments.booking_id and status = 'completed')
       returning *`
     if (!payment) throw new ApiError(404, NOT_PENDING)
     return c.json({ success: true, data: payment })
@@ -122,6 +138,7 @@ payments.patch('/:id/confirm', async (c) => {
 })
 
 payments.patch('/:id/fail', async (c) => {
+  requireAdmin(c, 'Chỉ quản trị viên mới có quyền từ chối thanh toán')
   const id = parseParam(c, 'id')
   const [payment] = await c.get('sql')`
     update payment_svc.payments set status = 'failed'

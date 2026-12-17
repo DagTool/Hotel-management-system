@@ -216,6 +216,9 @@ services:
       PORT:             3005
       DATABASE_URL:     postgresql://motel_user:motelpass@postgres:5432/booking_db
       ROOM_SERVICE_URL: http://room-service:3002/api/rooms
+      ROOM_STATUS_URL: http://room-service:3002/internal/rooms
+      GUEST_SERVICE_URL: http://guest-service:3004/api/guests
+      PAYMENT_CHECKOUT_URL: http://payment-service:3006/internal/payments/checkout
       SERVICE_SVC_URL:  http://service-svc:3003/api/services
       HISTORY_SERVICE_URL: http://history-service:3007/api/histories
       AUTH_SERVICE_URL: http://auth-service:3001/api/auth
@@ -245,7 +248,7 @@ services:
       PORT:                3006
       DATABASE_URL:        postgresql://motel_user:motelpass@postgres:5432/payment_db
       BOOKING_SERVICE_URL: http://booking-service:3005/api/bookings
-      SERVICE_SVC_URL:     http://service-svc:3003/api/services
+      AUTH_SERVICE_URL:    http://auth-service:3001/api/auth
     networks:
       - motel-net
     depends_on:

@@ -125,11 +125,12 @@ rooms.put('/:id', async (c) => {
 rooms.patch('/:id/status', async (c) => {
   const id = parseParam(c, 'id')
   const { status } = await parseBody(c, statusBody)
+  if (status === 'occupied') throw new ApiError(409, 'Dùng chức năng nhận phòng để đổi trạng thái')
   const [room] = await c.get('sql')`
     update room_svc.rooms set status = ${status}
-    where id = ${id} and branch_id = ${currentBranch(c)}
+    where id = ${id} and branch_id = ${currentBranch(c)} and status <> 'occupied'
     returning *`
-  if (!room) throw new ApiError(404, 'Room not found')
+  if (!room) throw new ApiError(409, 'Phòng không tồn tại hoặc cần trả phòng trước')
   return c.json({ success: true, data: room })
 })
 

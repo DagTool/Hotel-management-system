@@ -2,38 +2,64 @@ const pool = require('../db')
 const axios = require('axios')
 
 const ROOM_SERVICE_URL = process.env.ROOM_SERVICE_URL || 'http://localhost:3002/api/rooms'
+const ROOM_STATUS_URL = process.env.ROOM_STATUS_URL || 'http://localhost:3002/internal/rooms'
+const GUEST_SERVICE_URL = process.env.GUEST_SERVICE_URL || 'http://localhost:3004/api/guests'
+const PAYMENT_CHECKOUT_URL = process.env.PAYMENT_CHECKOUT_URL || 'http://localhost:3006/internal/payments/checkout'
 const SERVICE_SVC_URL = process.env.SERVICE_SVC_URL || 'http://localhost:3003/api/services'
 const HISTORY_SERVICE_URL = process.env.HISTORY_SERVICE_URL || 'http://localhost:3007/api/histories'
 const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:3001/api/auth'
+const httpOptions = { timeout: 3000 }
+const bookingTypes = ['hourly', 'daily', 'overnight']
 
-const fetchUsername = async (userId) => {
+const lockRoom = (client, roomId) =>
+  client.query('SELECT pg_advisory_xact_lock(hashtext($1::text))', [roomId])
+
+const findRoom = async (branchId, roomId) => {
+  const { data } = await axios.get(ROOM_SERVICE_URL, { ...httpOptions, params: { branch_id: branchId } })
+  return data.data.find((room) => room.id === roomId)
+}
+
+const changeRoomStatus = (roomId, branchId, from, status) =>
+  axios.patch(ROOM_STATUS_URL + '/' + roomId + '/status', { branch_id: branchId, from, status }, httpOptions)
+
+const logBooking = async (booking, roomNumber, action, performer) => {
+  if (!performer) return
+  let username = 'Unknown'
   try {
-    const res = await axios.get(`${AUTH_SERVICE_URL}/users/${userId}`)
-    return res.data.success ? res.data.data.username : 'Unknown'
+    const { data } = await axios.get(AUTH_SERVICE_URL + '/users/' + performer, httpOptions)
+    if (data.success) username = data.data.username
   } catch (err) {
-    console.error('Failed to fetch username for logging:', err.message)
-    return 'Unknown'
+    console.error('Failed to get booking history username:', err.message)
+  }
+  try {
+    await axios.post(HISTORY_SERVICE_URL, {
+      branch_id: booking.branch_id,
+      room_id: booking.room_id,
+      room_number: roomNumber,
+      booking_id: booking.id,
+      action,
+      performed_by: performer,
+      performed_by_username: username,
+    }, httpOptions)
+  } catch (err) {
+    console.error('Failed to write booking history:', err.message)
   }
 }
 
 const getBookings = async (req, res, next) => {
   try {
-    const { branch_id, status } = req.query
-    if (!branch_id) {
-      return res.status(400).json({ success: false, message: 'branch_id is required' })
-    }
+    const { branch_id, status, include_pending_checkout } = req.query
+    if (!branch_id) return res.status(400).json({ success: false, message: 'branch_id is required' })
 
     let query = 'SELECT * FROM bookings WHERE branch_id = $1'
-    let params = [branch_id]
-
+    const params = [branch_id]
     if (status) {
-      query += ' AND status = $2'
+      query += status === 'active' && include_pending_checkout === 'true'
+        ? " AND (status = $2 OR (status = 'completed' AND checkout_room_pending))"
+        : ' AND status = $2'
       params.push(status)
     }
-
-    query += ' ORDER BY created_at DESC'
-
-    const result = await pool.query(query, params)
+    const result = await pool.query(query + ' ORDER BY created_at DESC', params)
     res.json({ success: true, data: result.rows })
   } catch (err) {
     next(err)
@@ -41,221 +67,160 @@ const getBookings = async (req, res, next) => {
 }
 
 const checkIn = async (req, res, next) => {
-  // Bắt đầu transaction để đảm bảo toàn vẹn dữ liệu
-  const client = await pool.connect()
-  try {
-    const { branch_id, room_id, guest_id, created_by, booking_type } = req.body
+  const { branch_id, room_id, guest_id, created_by, booking_type } = req.body
+  if (!branch_id || !room_id || !guest_id || !created_by || !bookingTypes.includes(booking_type)) {
+    return res.status(400).json({ success: false, message: 'Thông tin nhận phòng không hợp lệ' })
+  }
 
-    if (!branch_id || !room_id || !guest_id || !created_by || !booking_type) {
-      return res.status(400).json({ success: false, message: 'Missing required fields' })
+  const client = await pool.connect()
+  let roomChanged = false
+  try {
+    const { data } = await axios.get(GUEST_SERVICE_URL, { ...httpOptions, params: { branch_id } })
+    const guest = data.data.find((item) => item.id === guest_id)
+    if (!guest) return res.status(404).json({ success: false, message: 'Không tìm thấy khách trong chi nhánh' })
+    if (guest.is_blacklisted) {
+      return res.status(409).json({ success: false, message: 'Khách nằm trong danh sách hạn chế nhận phòng' })
     }
 
     await client.query('BEGIN')
-
-    // 1. Khóa giao dịch cho phòng này bằng PostgreSQL Advisory Lock
-    // Đảm bảo hàng ngàn request cùng lúc vào cùng 1 room_id sẽ được xử lý tuần tự, chống Double Booking
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1::text))', [room_id])
-
-    // Kiểm tra xem phòng này đã có booking nào đang active chưa
-    const existingBooking = await client.query(`SELECT id FROM bookings WHERE room_id = $1 AND status = 'active'`, [room_id])
-    if (existingBooking.rows.length > 0) {
+    await lockRoom(client, room_id)
+    const active = await client.query("SELECT id FROM bookings WHERE room_id = $1 AND status = 'active'", [room_id])
+    const room = await findRoom(branch_id, room_id)
+    if (active.rowCount || room?.status !== 'available') {
       await client.query('ROLLBACK')
-      return res.status(409).json({ success: false, message: 'Phòng này đang được sử dụng (Double Booking)' })
+      return res.status(409).json({ success: false, message: 'Chỉ có thể nhận phòng đang trống' })
     }
-
-    // 2. Cập nhật trạng thái phòng sang 'occupied' qua room-service
-    // Phải gọi API sang room-service để đảm bảo logic phân tán
-    try {
-      await axios.patch(`${ROOM_SERVICE_URL}/${room_id}/status`, {
-        status: 'occupied'
-      })
-    } catch (err) {
-      throw new Error('Failed to update room status. Room might be unavailable.')
-    }
-
-    // 3. Tạo record Booking mới
-    const result = await client.query(
-      `INSERT INTO bookings (branch_id, room_id, guest_id, created_by, booking_type, check_in, status)
-       VALUES ($1, $2, $3, $4, $5, NOW(), 'active') RETURNING *`,
+    // A previous checkout may have released the room just before its final marker was saved.
+    await client.query('UPDATE bookings SET checkout_room_pending = FALSE WHERE room_id = $1 AND checkout_room_pending', [room_id])
+    const { rows: [booking] } = await client.query(
+      'INSERT INTO bookings (branch_id, room_id, guest_id, created_by, booking_type) VALUES ($1, $2, $3, $4, $5) RETURNING *',
       [branch_id, room_id, guest_id, created_by, booking_type]
     )
-
-    await client.query('COMMIT');
-
-    // Asynchronously log check-in to history-service
-    ;(async () => {
-      try {
-        let roomNumber = 'Unknown'
-        try {
-          const roomRes = await axios.get(`${ROOM_SERVICE_URL}?branch_id=${branch_id}`)
-          const room = roomRes.data.data.find(r => r.id === room_id)
-          if (room) roomNumber = room.room_number
-        } catch (err) {
-          console.error('Failed to get room number for history logging:', err.message)
-        }
-
-        const performerUsername = await fetchUsername(created_by)
-
-        await axios.post(HISTORY_SERVICE_URL, {
-          branch_id,
-          room_id,
-          room_number: roomNumber,
-          booking_id: result.rows[0].id,
-          action: 'check_in',
-          performed_by: created_by,
-          performed_by_username: performerUsername,
-        })
-      } catch (err) {
-        console.error('Failed to write check_in history log:', err.message)
-      }
-    })()
-
-    res.status(201).json({ success: true, data: result.rows[0] })
+    await changeRoomStatus(room_id, branch_id, 'available', 'occupied')
+    roomChanged = true
+    await client.query('COMMIT')
+    void logBooking(booking, room.room_number, 'check_in', created_by)
+    res.status(201).json({ success: true, data: booking })
   } catch (err) {
-    if (client) {
+    if (roomChanged) {
       try {
-        await client.query('ROLLBACK')
-      } catch (rollbackErr) {
-        console.error('Failed to rollback transaction:', rollbackErr.message)
+        await changeRoomStatus(room_id, branch_id, 'occupied', 'available')
+      } catch (restoreError) {
+        console.error('Failed to restore room after check-in error:', restoreError.message)
       }
     }
-    console.error('Check-in error stack:', err.stack)
-    res.status(500).json({ success: false, message: err.message })
-  } finally {
-    if (client) {
-      client.release()
-    }
-  }
-}
-
-const checkOut = async (req, res, next) => {
-  const client = await pool.connect()
-  try {
-    const { id } = req.params
-    const { checked_out_by } = req.body
-
-    await client.query('BEGIN')
-
-    // 1. Lấy thông tin booking
-    const bookingResult = await client.query('SELECT * FROM bookings WHERE id = $1 AND status = $2 FOR UPDATE', [id, 'active'])
-    if (bookingResult.rows.length === 0) {
-      throw new Error('Booking not found or already checked out')
-    }
-    const booking = bookingResult.rows[0]
-
-    // 2. Lấy thông tin giá phòng từ room-service
-    // (Trong thực tế, nên lưu snapshot giá phòng lúc check-in vào bảng bookings. Ở đây ta lấy giá hiện tại)
-    let roomClassesRes;
-    try {
-      roomClassesRes = await axios.get(`${ROOM_SERVICE_URL}?branch_id=${booking.branch_id}`)
-    } catch (err) {
-      throw new Error('Failed to get room details from room-service')
-    }
-    
-    const roomInfo = roomClassesRes.data.data.find(r => r.id === booking.room_id)
-    if (!roomInfo) throw new Error('Room details not found')
-
-    // 3. Tính tiền phòng
-    const checkOutTime = new Date()
-    const checkInTime = new Date(booking.check_in)
-    const hoursDiff = Math.ceil((checkOutTime - checkInTime) / (1000 * 60 * 60)) // Làm tròn lên số giờ
-    
-    let totalRoomPrice = 0
-    if (booking.booking_type === 'hourly') {
-      const { hourly_base_price, hourly_extra_price } = roomInfo
-      if (hoursDiff <= 1) {
-        totalRoomPrice = Number(hourly_base_price)
-      } else {
-        totalRoomPrice = Number(hourly_base_price) + ((hoursDiff - 1) * Number(hourly_extra_price))
-      }
-    } else {
-      // Giả sử daily thì tính số ngày
-      const daysDiff = Math.max(1, Math.ceil(hoursDiff / 24))
-      totalRoomPrice = daysDiff * Number(roomInfo.base_price)
-    }
-
-    // 4. Tính tiền dịch vụ
-    let totalServicePrice = 0;
-    try {
-      const servicesRes = await axios.get(`${SERVICE_SVC_URL}/booking/${booking.id}`);
-      if (servicesRes.data && servicesRes.data.success) {
-        const services = servicesRes.data.data;
-        totalServicePrice = services.reduce((sum, item) => sum + Number(item.total_price), 0);
-      }
-    } catch (err) {
-      console.error('Warning: Failed to get booking services');
-    }
-
-    const totalAmount = totalRoomPrice + totalServicePrice;
-
-    // 5. Cập nhật booking
-    const updateRes = await client.query(
-      `UPDATE bookings 
-       SET check_out = $1, status = 'completed', total_amount = $2 
-       WHERE id = $3 RETURNING *`,
-      [checkOutTime, totalAmount, booking.id]
-    )
-
-    // 6. Cập nhật trạng thái phòng sang 'cleaning' qua room-service
-    try {
-      await axios.patch(`${ROOM_SERVICE_URL}/${booking.room_id}/status`, {
-        status: 'cleaning'
-      })
-    } catch (err) {
-      // Nếu thất bại đoạn này, booking vẫn hoàn tất nhưng phòng có thể sai trạng thái
-      console.error('Warning: Failed to set room to cleaning status')
-    }
-
-    await client.query('COMMIT');
-
-    // Asynchronously log check-out to history-service
-    if (checked_out_by) {
-      (async () => {
-        try {
-          let roomNumber = 'Unknown'
-          try {
-            const roomRes = await axios.get(`${ROOM_SERVICE_URL}?branch_id=${booking.branch_id}`)
-            const room = roomRes.data.data.find(r => r.id === booking.room_id)
-            if (room) roomNumber = room.room_number
-          } catch (err) {
-            console.error('Failed to get room number for history logging:', err.message)
-          }
-
-          const performerUsername = await fetchUsername(checked_out_by)
-
-          await axios.post(HISTORY_SERVICE_URL, {
-            branch_id: booking.branch_id,
-            room_id: booking.room_id,
-            room_number: roomNumber,
-            booking_id: booking.id,
-            action: 'check_out',
-            performed_by: checked_out_by,
-            performed_by_username: performerUsername,
-          })
-        } catch (err) {
-          console.error('Failed to write check_out history log:', err.message)
-        }
-      })()
-    }
-
-    res.json({ success: true, data: updateRes.rows[0], receipt: {
-      stay_duration_hours: hoursDiff,
-      room_price: totalRoomPrice,
-      service_price: totalServicePrice,
-      total_amount: totalAmount
-    }})
-
-  } catch (err) {
     await client.query('ROLLBACK')
-    console.error('Check-out error:', err.message)
-    res.status(500).json({ success: false, message: err.message })
+    if (err.response?.status === 409) {
+      return res.status(409).json({ success: false, message: 'Trạng thái phòng đã thay đổi' })
+    }
+    next(err)
   } finally {
     client.release()
   }
 }
 
-module.exports = {
-  getBookings,
-  checkIn,
-  checkOut
+const calculateReceipt = async (booking, room, checkOutTime) => {
+  const hours = Math.max(1, Math.ceil((checkOutTime - new Date(booking.check_in)) / 3600000))
+  const roomPrice = booking.booking_type === 'hourly'
+    ? Number(room.hourly_base_price) + (hours - 1) * Number(room.hourly_extra_price)
+    : Math.ceil(hours / 24) * Number(room.base_price)
+  const { data } = await axios.get(SERVICE_SVC_URL + '/booking/' + booking.id, httpOptions)
+  if (!data.success || !Array.isArray(data.data)) throw new Error('Không thể đọc dịch vụ của booking')
+  const servicePrice = data.data
+    .filter((item) => item.status !== 'cancelled')
+    .reduce((total, item) => total + Number(item.total_price), 0)
+  return {
+    stay_duration_hours: hours,
+    room_price: roomPrice,
+    service_price: servicePrice,
+    total_amount: Math.round((roomPrice + servicePrice) * 100) / 100,
+  }
 }
+
+const checkOut = async (req, res, next) => {
+  const { id } = req.params
+  const { checked_out_by, payment_method } = req.body
+  if (!['cash', 'transfer', 'card'].includes(payment_method)) {
+    return res.status(400).json({ success: false, message: 'Vui lòng chọn phương thức thanh toán' })
+  }
+
+  const client = await pool.connect()
+  let booking
+  let checkoutSaved = false
+  let roomNumber
+  let firstCheckout = false
+  try {
+    await client.query('BEGIN')
+    const { rows: [lookup] } = await client.query('SELECT room_id FROM bookings WHERE id = $1', [id])
+    if (!lookup) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ success: false, message: 'Không tìm thấy booking' })
+    }
+
+    await lockRoom(client, lookup.room_id)
+    const { rows } = await client.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [id])
+    booking = rows[0]
+    if (booking.status === 'active') {
+      const room = await findRoom(booking.branch_id, booking.room_id)
+      if (!room) throw new Error('Không tìm thấy phòng của booking')
+      roomNumber = room.room_number
+      const checkOutTime = new Date()
+      const receipt = await calculateReceipt(booking, room, checkOutTime)
+      let paymentId = null
+      // Reserve the payment before ending the stay. It is hidden until the booking commit succeeds.
+      if (receipt.total_amount > 0) {
+        const { data } = await axios.post(PAYMENT_CHECKOUT_URL, {
+          branch_id: booking.branch_id, booking_id: booking.id, amount: receipt.total_amount, method: payment_method,
+        }, httpOptions)
+        paymentId = data.data?.id
+        if (!paymentId) throw new Error('Không thể ghi giao dịch thanh toán')
+      }
+      const saved = await client.query(
+        'UPDATE bookings SET check_out = $1, status = $2, total_amount = $3, checkout_receipt = $4, checkout_payment_id = $5, checkout_room_pending = TRUE WHERE id = $6 RETURNING *',
+        [checkOutTime, 'completed', receipt.total_amount, JSON.stringify(receipt), paymentId, id]
+      )
+      booking = saved.rows[0]
+      firstCheckout = true
+    } else if (booking.status !== 'completed' || !booking.checkout_receipt) {
+      await client.query('ROLLBACK')
+      return res.status(409).json({ success: false, message: 'Booking đã kết thúc' })
+    }
+    await client.query('COMMIT')
+    checkoutSaved = true
+    if (firstCheckout) void logBooking(booking, roomNumber, 'check_out', checked_out_by)
+
+    if (booking.checkout_room_pending) {
+      // A retry uses the saved receipt and never recalculates or creates another payment.
+      await client.query('BEGIN')
+      await lockRoom(client, booking.room_id)
+      const { rows: [saved] } = await client.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [id])
+      if (saved.checkout_room_pending) {
+        if (saved.checkout_payment_id) {
+          const publishUrl = PAYMENT_CHECKOUT_URL.replace(/\/checkout$/, '/' + saved.checkout_payment_id + '/publish')
+          await axios.patch(publishUrl, {}, httpOptions)
+        }
+        const room = await findRoom(saved.branch_id, saved.room_id)
+        if (room?.status === 'occupied') {
+          await changeRoomStatus(saved.room_id, saved.branch_id, 'occupied', 'cleaning')
+        }
+        await client.query('UPDATE bookings SET checkout_room_pending = FALSE WHERE id = $1', [id])
+      }
+      await client.query('COMMIT')
+      booking.checkout_room_pending = false
+    }
+    res.json({ success: true, data: booking, receipt: booking.checkout_receipt, payment_id: booking.checkout_payment_id })
+  } catch (err) {
+    await client.query('ROLLBACK')
+    console.error('Check-out error:', err.message)
+    res.status(502).json({
+      success: false,
+      message: checkoutSaved
+        ? 'Đã lưu hóa đơn. Hãy bấm lại để hoàn tất giao dịch và cập nhật phòng.'
+        : 'Chưa thể hoàn tất trả phòng. Hãy thử lại, hệ thống sẽ dùng lại giao dịch nếu đã tạo.',
+    })
+  } finally {
+    client.release()
+  }
+}
+
+module.exports = { getBookings, checkIn, checkOut }

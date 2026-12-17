@@ -38,7 +38,10 @@ app.use(errorHandler)
 
 const start = async () => {
   try {
-    await pool.query('SELECT 1')
+    await pool.query(`ALTER TABLE bookings
+      ADD COLUMN IF NOT EXISTS checkout_receipt JSONB,
+      ADD COLUMN IF NOT EXISTS checkout_payment_id UUID,
+      ADD COLUMN IF NOT EXISTS checkout_room_pending BOOLEAN NOT NULL DEFAULT FALSE`)
     app.listen(PORT, () => {
       console.log(`Booking Service running on port ${PORT}`)
     })

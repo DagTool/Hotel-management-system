@@ -27,9 +27,27 @@ Bản Docker cũ vẫn nguyên trong `services/`, `kong/`, `docker-compose.yml`.
 
 ### 1. Supabase
 
-1. Tạo project tại <https://supabase.com>.
-2. Tạo schema: chạy [`../supabase/migrations/20261217000000_init_schemas.sql`](../supabase/migrations/20261217000000_init_schemas.sql) trong **SQL Editor** (hoặc `supabase link` rồi `supabase db push`).
-3. Lấy chuỗi kết nối **Transaction pooler** (cổng `6543`): *Project Settings → Database → Connection string*.
+Tạo project tại <https://supabase.com> hoặc dùng project hiện tại mà Worker kết nối. Lấy mã **Project Ref** từ URL trang quản trị Supabase của project.
+
+Thiết lập một lần trên mỗi máy. Chạy từ thư mục `hotel-system` trong PowerShell và thay `YOUR_PROJECT_REF` bằng mã project:
+
+```powershell
+npm.cmd ci
+npx.cmd supabase login
+npx.cmd supabase link --project-ref YOUR_PROJECT_REF
+```
+
+Từ lần sau, sau khi thêm file SQL vào `supabase/migrations/`, chạy:
+
+```powershell
+npm.cmd run db:push
+```
+
+Lệnh áp dụng các migration còn thiếu vào project đã liên kết. Có thể xem trước bằng `npm.cmd run db:push -- --dry-run`.
+
+Với project từng cập nhật qua SQL Editor, dùng `npx.cmd supabase migration list --remote` để kiểm tra lịch sử. Nếu một migration đã được chạy thủ công đầy đủ và chưa có trong lịch sử, ghi nhận đúng phiên bản đó bằng `npx.cmd supabase migration repair VERSION --status applied --remote`. Ví dụ, dùng phiên bản `20261217000000` khi đã xác minh file khởi tạo schema được áp dụng đầy đủ. [Hướng dẫn Supabase về lịch sử migration](https://supabase.com/docs/reference/cli/supabase-migration-repair#supabase-migration-repair)
+
+Để kết nối Worker, lấy chuỗi **Transaction pooler** (cổng `6543`) từ phần **Connect** của project Supabase.
 
 Các schema này không nằm trong `public` và bị thu quyền với `anon`/`authenticated`, nên anon key không đọc được dữ liệu. Worker kết nối thẳng bằng chuỗi kết nối Postgres.
 

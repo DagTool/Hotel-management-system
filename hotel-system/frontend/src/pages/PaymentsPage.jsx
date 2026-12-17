@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
 import { buildMonthlyRevenueFile, currentRevenueMonth } from '../services/revenueExport';
+import EmptyState from '../components/EmptyState';
 import {
   ReceiptText, CheckCircle2, XCircle, Clock,
   TrendingUp, RefreshCw, Download, Loader2,
@@ -124,7 +125,7 @@ export default function PaymentsPage() {
               Xuất Excel
             </button>
           </form>
-          <button onClick={() => { fetchPayments(); fetchReport(); }} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
+          <button aria-label="Làm mới thanh toán" onClick={() => { fetchPayments(); fetchReport(); }} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
             <RefreshCw size={13} />
           </button>
         </div>
@@ -153,23 +154,20 @@ export default function PaymentsPage() {
       )}
 
       {/* Table */}
-      <div className="card overflow-hidden">
+      <section aria-labelledby="payments-history-title" className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-surface-100 bg-surface-50/80 flex items-center gap-2">
           <TrendingUp size={14} className="text-surface-400" />
-          <h2 className="text-xs font-semibold text-surface-600 uppercase tracking-wide">Lịch sử giao dịch</h2>
+          <h2 id="payments-history-title" className="text-sm font-semibold text-surface-800">Lịch sử giao dịch</h2>
         </div>
         {loading ? (
           <div className="flex justify-center items-center h-48">
             <div className="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : payments.length === 0 ? (
-          <div className="text-center py-16 text-surface-400">
-            <ReceiptText size={36} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm font-medium">Chưa có giao dịch nào</p>
-          </div>
+          <EmptyState icon={ReceiptText} title="Chưa có giao dịch nào" description="Các khoản thanh toán của chi nhánh sẽ xuất hiện tại đây." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table aria-labelledby="payments-history-title" className="w-full text-sm">
               <thead>
                 <tr className="border-b border-surface-100">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide w-12">#</th>
@@ -177,7 +175,7 @@ export default function PaymentsPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Phương thức</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Trạng thái</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Thời gian</th>
-                  <th className="px-5 py-3" />
+                  <th scope="col" className="px-5 py-3"><span className="sr-only">Hành động</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100">
@@ -231,7 +229,7 @@ export default function PaymentsPage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

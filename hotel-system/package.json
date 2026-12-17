@@ -1,0 +1,10 @@
+{
+  "name": "hotel-management-system",
+  "private": true,
+  "scripts": {
+    "db:push": "supabase db push --remote --skip-vault"
+  },
+  "devDependencies": {
+    "supabase": "3.6.0"
+  }
+}

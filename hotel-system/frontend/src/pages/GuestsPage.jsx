@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
 import RecordNote from '../components/RecordNote';
+import EmptyState from '../components/EmptyState';
 import {
   Users, Search, UserPlus, Edit2, ShieldOff, Shield,
   X, Loader2, Phone, CreditCard, Star, AlertTriangle
@@ -126,6 +127,8 @@ export default function GuestsPage() {
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
           <input
+            type="search"
+            aria-label="Tìm khách hàng theo tên, số điện thoại hoặc CCCD"
             className="input-field pl-9"
             placeholder="Tìm theo tên, SĐT, số CCCD..."
             value={search}
@@ -141,13 +144,20 @@ export default function GuestsPage() {
             <div className="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : guests.length === 0 ? (
-          <div className="text-center py-16 text-surface-400">
-            <Users size={36} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm font-medium">Không tìm thấy khách hàng</p>
-          </div>
+          <EmptyState
+            icon={Users}
+            title={search.trim() ? 'Không tìm thấy khách hàng' : 'Chưa có khách hàng'}
+            description={search.trim() ? 'Thử tìm bằng tên, số điện thoại hoặc CCCD khác.' : 'Thêm khách để lưu thông tin liên hệ và ghi chú.'}
+          >
+            {search.trim() ? (
+              <button className="btn-secondary" onClick={() => setSearch('')}>Xóa từ khóa</button>
+            ) : (
+              <button className="btn-primary" onClick={() => setModalGuest(null)}>Thêm khách</button>
+            )}
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table aria-label="Danh sách khách hàng" className="w-full text-sm">
               <thead>
                 <tr className="border-b border-surface-100 bg-surface-50/80">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Khách hàng</th>
@@ -156,7 +166,7 @@ export default function GuestsPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Điểm thưởng</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Trạng thái</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Ghi chú</th>
-                  <th className="px-5 py-3" />
+                  <th scope="col" className="px-5 py-3"><span className="sr-only">Hành động</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100">
@@ -208,6 +218,7 @@ export default function GuestsPage() {
                           onClick={() => setModalGuest(g)}
                           className="p-1.5 rounded-lg hover:bg-primary-50 text-surface-400 hover:text-primary-600 transition-colors"
                           title="Chỉnh sửa"
+                          aria-label={`Chỉnh sửa khách ${g.full_name}`}
                         >
                           <Edit2 size={14} />
                         </button>
@@ -216,6 +227,7 @@ export default function GuestsPage() {
                           disabled={blacklistLoading === g.id}
                           className={`p-1.5 rounded-lg transition-colors ${g.is_blacklisted ? 'hover:bg-success-50 text-danger-400 hover:text-success-600' : 'hover:bg-danger-50 text-surface-400 hover:text-danger-600'}`}
                           title={g.is_blacklisted ? 'Gỡ blacklist' : 'Thêm vào blacklist'}
+                          aria-label={g.is_blacklisted ? `Gỡ hạn chế cho ${g.full_name}` : `Hạn chế khách ${g.full_name}`}
                         >
                           {blacklistLoading === g.id
                             ? <Loader2 size={14} className="animate-spin" />

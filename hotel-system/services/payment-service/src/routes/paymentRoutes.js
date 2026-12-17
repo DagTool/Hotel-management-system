@@ -4,6 +4,7 @@ const {
   getPayments,
   getPaymentById,
   createPayment,
+  requirePaymentAdmin,
   confirmPayment,
   failPayment,
   getRevenueReport,
@@ -13,7 +14,7 @@ router.get('/report', getRevenueReport)      // GET /api/payments/report?branch_
 router.get('/', getPayments)                 // GET /api/payments?branch_id=...
 router.get('/:id', getPaymentById)           // GET /api/payments/:id
 router.post('/', createPayment)              // POST /api/payments
-router.patch('/:id/confirm', confirmPayment) // PATCH /api/payments/:id/confirm
-router.patch('/:id/fail', failPayment)       // PATCH /api/payments/:id/fail
+router.patch('/:id/confirm', requirePaymentAdmin, confirmPayment)
+router.patch('/:id/fail', requirePaymentAdmin, failPayment)
 
 module.exports = router

@@ -8,6 +8,7 @@ import {
 import CheckInModal from '../components/CheckInModal';
 import CheckOutModal from '../components/CheckOutModal';
 import RecordNote from '../components/RecordNote';
+import EmptyState from '../components/EmptyState';
 
 const STATUS_OPTIONS = [
   { value: 'available', label: 'Phòng trống', cls: 'badge-success' },
@@ -246,9 +247,11 @@ export default function RoomsPage() {
       return;
     }
 
-    if (room.status === 'occupied' && newStatus === 'available') {
-      setSelectedOpRoom(room);
-      setIsCheckOutOpen(true);
+    if (room.status === 'occupied') {
+      if (newStatus === 'available') {
+        setSelectedOpRoom(room);
+        setIsCheckOutOpen(true);
+      }
       return;
     }
 
@@ -401,12 +404,12 @@ export default function RoomsPage() {
 
       {/* Floor filter */}
       {floors.length > 1 && (
-        <div className="flex gap-2">
-          <button onClick={() => setFilterFloor('all')} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filterFloor === 'all' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'}`}>
+        <div role="group" aria-label="Lọc phòng theo tầng" className="flex flex-wrap gap-2">
+          <button aria-pressed={filterFloor === 'all'} onClick={() => setFilterFloor('all')} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filterFloor === 'all' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'}`}>
             Tất cả
           </button>
           {floors.map((f) => (
-            <button key={f} onClick={() => setFilterFloor(String(f))} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filterFloor === String(f) ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'}`}>
+            <button key={f} aria-pressed={filterFloor === String(f)} onClick={() => setFilterFloor(String(f))} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filterFloor === String(f) ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'}`}>
               Tầng {f}
             </button>
           ))}
@@ -419,13 +422,20 @@ export default function RoomsPage() {
             <div className="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : displayed.length === 0 ? (
-          <div className="text-center py-16 text-surface-400">
-            <BedDouble size={36} className="mx-auto mb-3 opacity-30" />
-            <p className="text-sm font-medium">Chưa có phòng nào</p>
-          </div>
+          <EmptyState
+            icon={BedDouble}
+            title={rooms.length ? 'Không có phòng ở tầng đã chọn' : 'Chưa có phòng nào'}
+            description={rooms.length ? undefined : 'Thêm phòng để thiết lập giá và bắt đầu nhận khách.'}
+          >
+            {rooms.length ? (
+              <button className="btn-secondary" onClick={() => setFilterFloor('all')}>Xem tất cả phòng</button>
+            ) : (
+              <button className="btn-primary" onClick={() => setModalRoom(null)}>Thêm phòng</button>
+            )}
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table aria-label="Danh sách phòng và giá" className="w-full text-sm">
               <thead>
                 <tr className="border-b border-surface-100 bg-surface-50/80">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-surface-500 uppercase tracking-wide">Phòng</th>
@@ -451,6 +461,7 @@ export default function RoomsPage() {
                     <td className="px-5 py-3.5 font-mono text-xs text-surface-700">{formatVND(room.hourly_extra_price)}</td>
                     <td className="px-5 py-3.5">
                       <select
+                        aria-label={`Trạng thái phòng ${room.room_number}`}
                         value={room.status}
                         onChange={(e) => updateStatus(room, e.target.value)}
                         disabled={statusLoading === room.id}
@@ -460,7 +471,15 @@ export default function RoomsPage() {
                                 'bg-surface-100 text-surface-700 border-surface-200'
                           }`}
                       >
-                        {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                        {STATUS_OPTIONS.map((s) => (
+                          <option
+                            key={s.value}
+                            value={s.value}
+                            disabled={room.status === 'occupied' && !['occupied', 'available'].includes(s.value)}
+                          >
+                            {room.status === 'occupied' && s.value === 'available' ? 'Trả phòng' : s.label}
+                          </option>
+                        ))}
                       </select>
                       {/* Thêm nút quản lý nhanh nếu phòng đang có khách */}
                       {room.status === 'occupied' && (
@@ -483,7 +502,7 @@ export default function RoomsPage() {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-1 justify-end">
-                        <button onClick={() => setModalRoom(room)} className="p-1.5 rounded-lg hover:bg-primary-50 text-surface-400 hover:text-primary-600 transition-colors">
+                        <button aria-label={`Chỉnh sửa phòng ${room.room_number}`} onClick={() => setModalRoom(room)} className="p-1.5 rounded-lg hover:bg-primary-50 text-surface-400 hover:text-primary-600 transition-colors">
                           <Edit2 size={14} />
                         </button>
                         <button
@@ -491,6 +510,7 @@ export default function RoomsPage() {
                           disabled={deleteLoading === room.id || room.status === 'occupied'}
                           className="p-1.5 rounded-lg hover:bg-danger-50 text-surface-400 hover:text-danger-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                           title={room.status === 'occupied' ? 'Không thể xóa phòng đang có khách' : 'Xóa phòng'}
+                          aria-label={`Xóa phòng ${room.room_number}`}
                         >
                           {deleteLoading === room.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                         </button>

@@ -113,16 +113,35 @@ const updateRoomStatus = async (req, res, next) => {
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' })
     }
+    if (status === 'occupied') {
+      return res.status(409).json({ success: false, message: 'Dùng chức năng nhận phòng để đổi trạng thái' })
+    }
 
     const result = await pool.query(
-      'UPDATE rooms SET status = $1 WHERE id = $2 RETURNING *',
+      "UPDATE rooms SET status = $1 WHERE id = $2 AND status <> 'occupied' RETURNING *",
       [status, id]
     )
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Room not found' })
+      return res.status(409).json({ success: false, message: 'Phòng không tồn tại hoặc cần trả phòng trước' })
     }
 
+    res.json({ success: true, data: result.rows[0] })
+  } catch (err) {
+    next(err)
+  }
+}
+
+const updateBookingRoomStatus = async (req, res, next) => {
+  try {
+    const { branch_id, from, status } = req.body
+    const result = await pool.query(
+      'UPDATE rooms SET status = $1 WHERE id = $2 AND branch_id = $3 AND status = $4 RETURNING *',
+      [status, req.params.id, branch_id, from]
+    )
+    if (!result.rows[0]) {
+      return res.status(409).json({ success: false, message: 'Trạng thái phòng đã thay đổi' })
+    }
     res.json({ success: true, data: result.rows[0] })
   } catch (err) {
     next(err)
@@ -336,6 +355,7 @@ module.exports = {
   createRoom,
   updateRoom,
   updateRoomStatus,
+  updateBookingRoomStatus,
   deleteRoom,
   aiGenerateRooms
 }

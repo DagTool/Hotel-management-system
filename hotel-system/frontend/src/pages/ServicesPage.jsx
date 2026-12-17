@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import api from '../services/api';
+import EmptyState from '../components/EmptyState';
 import {
   Coffee, Plus, Edit2, Trash2, X, Loader2,
   ToggleLeft, ToggleRight, Tag, RefreshCw
@@ -114,7 +115,7 @@ export default function ServicesPage() {
           <span className="badge badge-primary ml-1">{totalActive} đang hoạt động</span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={fetchServices} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
+          <button aria-label="Làm mới dịch vụ" onClick={fetchServices} className="btn-secondary flex items-center gap-1.5 text-xs px-3 py-2">
             <RefreshCw size={13} />
           </button>
           <button onClick={() => setModalService(null)} className="btn-primary flex items-center gap-2">
@@ -130,12 +131,12 @@ export default function ServicesPage() {
           <div className="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : services.length === 0 ? (
-        <div className="card p-12 text-center text-surface-400">
-          <Coffee size={36} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm font-medium">Chưa có dịch vụ nào</p>
-          <button onClick={() => setModalService(null)} className="btn-primary mt-4 inline-flex items-center gap-2">
-            <Plus size={15} />Thêm dịch vụ đầu tiên
-          </button>
+        <div className="card">
+          <EmptyState icon={Coffee} title="Chưa có dịch vụ nào" description="Thêm dịch vụ để lễ tân có thể ghi vào hóa đơn phòng.">
+            <button onClick={() => setModalService(null)} className="btn-primary inline-flex items-center gap-2">
+              <Plus size={15} />Thêm dịch vụ
+            </button>
+          </EmptyState>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

@@ -30,7 +30,7 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
   const fetchActiveBooking = async () => {
     setLoading(true);
     try {
-      const res = await api.get(`/bookings?branch_id=${user.branch_id}&status=active`);
+      const res = await api.get(`/bookings?branch_id=${user.branch_id}&status=active&include_pending_checkout=true`);
       if (res.data.success) {
         const b = res.data.data.find((x) => x.room_id === selectedRoom.id);
         setBookingInfo(b || null);
@@ -88,20 +88,11 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
     setError(''); setLoading(true);
     try {
       const res = await api.post(`/bookings/${bookingInfo.id}/check-out`, {
-        checked_out_by: user.id
+        checked_out_by: user.id,
+        payment_method: payMethod,
       });
       if (res.data.success) {
         setReceipt(res.data.receipt);
-        try {
-          await api.post('/payments', {
-            branch_id: user.branch_id,
-            booking_id: bookingInfo.id,
-            amount: res.data.receipt?.total_amount ?? res.data.receipt?.room_price,
-            method: payMethod,
-          });
-        } catch (_) {
-          console.warn('Payment record creation failed');
-        }
       } else {
         setError(res.data.message || 'Thanh toán thất bại');
       }
@@ -129,7 +120,7 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
             <h2 className="font-bold text-surface-900">Phòng {selectedRoom?.room_number}</h2>
             <p className="text-xs text-surface-500 mt-0.5">Quản lý phòng đang sử dụng</p>
           </div>
-          {!receipt && (
+          {!receipt && !loading && (
             <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-200 text-surface-400 transition-colors">
               <X size={18} />
             </button>
@@ -137,7 +128,7 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
         </div>
 
         {/* Tabs */}
-        {!receipt && bookingInfo && (
+          {!receipt && bookingInfo && bookingInfo.status === 'active' && (
           <div className="flex border-b border-surface-200 shrink-0">
             <button 
               onClick={() => setActiveTab('checkout')}
@@ -217,7 +208,9 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
 
                 <div className="p-3 bg-warning-50 border border-warning-200 rounded-xl text-xs text-warning-700 flex items-start gap-2">
                   <Clock size={14} className="shrink-0 mt-0.5" />
-                  <span>Hệ thống sẽ tự tính tiền chính xác dựa trên thời gian thực tế khi bấm Thanh toán.</span>
+                    <span>{bookingInfo.status === 'completed'
+                      ? 'Hóa đơn đã được lưu. Bấm nút bên dưới để hoàn tất giao dịch và cập nhật phòng.'
+                      : 'Hệ thống chốt tiền theo thời gian trả phòng và ghi giao dịch chờ xác nhận.'}</span>
                 </div>
               </div>
             ) : bookingInfo && activeTab === 'services' ? (
@@ -294,7 +287,7 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
               </div>
               <div>
                 <h3 className="text-lg font-bold text-surface-900">Check-out thành công!</h3>
-                <p className="text-xs text-surface-500 mt-1">Phòng đang được chuyển sang trạng thái dọn dẹp</p>
+                <p className="text-xs text-surface-500 mt-1">Phòng đã chuyển sang dọn dẹp.</p>
               </div>
               <div className="bg-surface-50 p-4 rounded-xl border border-surface-200 text-left space-y-2.5">
                 <div className="flex justify-between text-sm">
@@ -325,14 +318,14 @@ export default function CheckOutModal({ isOpen, onClose, selectedRoom, onCheckOu
           {!receipt ? (
             activeTab === 'checkout' ? (
               <>
-                <button onClick={onClose} className="btn-secondary text-sm px-4 py-2">Hủy</button>
+                <button onClick={onClose} disabled={loading} className="btn-secondary text-sm px-4 py-2">Hủy</button>
                 <button
                   onClick={handleCheckOut}
                   disabled={loading || !bookingInfo}
                   className="btn-primary flex items-center gap-2 text-sm px-4 py-2"
                 >
                   {loading ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
-                  Thanh toán & Trả phòng
+                  {bookingInfo?.status === 'completed' ? 'Hoàn tất trả phòng' : 'Thanh toán & Trả phòng'}
                 </button>
               </>
             ) : (
