@@ -64,6 +64,12 @@ npm run deploy                         # build frontend rồi deploy Worker + as
 
 Nếu Worker không mở được kết nối TLS tới Supabase, dùng [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/) với URI **Direct connection** của cùng project. Tắt cache truy vấn để dữ liệu đăng nhập và phân quyền luôn được đọc từ database. Thêm binding `HYPERDRIVE` với ID Cloudflare cấp vào `wrangler.jsonc`, rồi triển khai lại. Khi có binding, Worker ưu tiên Hyperdrive.
 
+### Cài trên Android
+
+Sau khi deploy, mở địa chỉ **HTTPS của Hotel System** bằng Chrome trên điện thoại. Trong menu **⋮**, chọn **Cài đặt ứng dụng** hoặc **Thêm vào màn hình chính**. Sau đó mở **Hotel System** từ biểu tượng vừa được thêm và đăng nhập bằng tài khoản đang dùng trên web.
+
+Ứng dụng cài từ Chrome dùng chung dữ liệu với bản web. Khi mất mạng, ứng dụng hiện trang báo mất kết nối. Các thao tác nhận phòng, trả phòng và thanh toán cần kết nối Internet.
+
 ### 3. Chạy local
 
 ```bash
